@@ -325,16 +325,13 @@ export default function App() {
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
-  const resting = turn.kind === "ready" || turn.kind === "busy" || turn.kind === "rest" || turn.kind === "jail";
-  const here = board[position];
+  const showPanel =
+    turn.kind === "question" || turn.kind === "mystery" || turn.kind === "jail" || turn.kind === "rescue";
 
   const eventPanel = (
     <>
       {turn.kind === "question" && currentQuestion && (
         <>
-          <p className="center-total" aria-live="polite">
-            {money(total)}
-          </p>
           <p className="progress">{board[turn.spaceIndex]?.name}</p>
           <p className="kicker">About {currentQuestion.child}</p>
           <h1>{currentQuestion.prompt}</h1>
@@ -384,7 +381,6 @@ export default function App() {
 
       {turn.kind === "mystery" && (
         <>
-          <p className="center-total">{money(total)}</p>
           <p className="kicker">Mystery parcel</p>
           <h1>{copy.mysteryTitle}</h1>
           <p className="lead">{copy.mysteryLead}</p>
@@ -394,9 +390,16 @@ export default function App() {
         </>
       )}
 
+      {turn.kind === "jail" && (
+        <div data-testid="jail-double">
+          <p className="kicker">Jail</p>
+          <h1>{copy.jailTitle}</h1>
+          <p className="lead">{statusNote === copy.jailFailLead ? copy.jailFailLead : copy.jailLead}</p>
+        </div>
+      )}
+
       {turn.kind === "rescue" && (
         <>
-          <p className="center-total">{money(total)}</p>
           <p className="kicker">Rescue</p>
           <h1>Helicopter rescue</h1>
           <p className="lead">{copy.rescueLead}</p>
@@ -450,63 +453,35 @@ export default function App() {
 
       {phase === "play" && (
         <main className="play-layout">
-          <aside className="bank-panel" data-testid="money-bank" aria-live="polite">
-            <p>Money in the bank</p>
-            <strong>{money(total)}</strong>
-          </aside>
-          <Board
-            position={position}
-            lastRoll={lastRoll}
-            rolling={rolling}
-            statusNote={statusNote}
-            totalLabel={money(total)}
-          >
-            {resting ? (
-              <div className="center-rest">
-                <p className="center-kicker">Christmas Board</p>
-                <h2>MOM-OPOLY</h2>
-                <p className="center-total" aria-live="polite">
-                  {money(total)}
-                </p>
-                <div className="dice-row" aria-live="polite">
-                  <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
-                  <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
-                </div>
-                {turn.kind === "jail" ? (
-                  <div className="jail-note" data-testid="jail-double">
-                    <p className="kicker">Jail</p>
-                    <h1>{copy.jailTitle}</h1>
-                    <p className="lead">{statusNote === copy.jailFailLead ? copy.jailFailLead : copy.jailLead}</p>
-                  </div>
-                ) : (
-                  <p className="center-here">
-                    {statusNote ?? (lastRoll ? `Rolled ${lastRoll[0] + lastRoll[1]}` : here?.name)}
-                  </p>
-                )}
-                <button
-                  className="roll-button"
-                  type="button"
-                  data-testid="roll-dice"
-                  onClick={() => void rollDice()}
-                  disabled={!canRoll || rolling}
-                >
-                  {rolling ? "Rolling…" : "Roll"}
-                </button>
+          <Board position={position} lastRoll={lastRoll} rolling={rolling}>
+            <div className="center-rest">
+              <h2>MOM-OPOLY</h2>
+              <div className="dice-row" aria-live="polite">
+                <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
+                <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
               </div>
-            ) : null}
-
-            {!resting ? (
-              <>
-                <div className="center-rest phone-center-idle">
-                  <p className="center-kicker">Christmas Board</p>
-                  <h2>MOM-OPOLY</h2>
-                  <p className="center-total">{money(total)}</p>
-                </div>
-                <div className="center-event desktop-event">{eventPanel}</div>
-              </>
-            ) : null}
+              <button
+                className="roll-button"
+                type="button"
+                data-testid="roll-dice"
+                onClick={() => void rollDice()}
+                disabled={!canRoll || rolling}
+              >
+                {rolling ? "Rolling…" : "Roll"}
+              </button>
+            </div>
           </Board>
-          {!resting ? <section className="card event-panel phone-event">{eventPanel}</section> : null}
+          <div className="side-stack">
+            <aside className="bank-panel" data-testid="money-bank" aria-live="polite">
+              <p>Money in the bank</p>
+              <strong>{money(total)}</strong>
+            </aside>
+            {showPanel ? (
+              <section className="card event-panel" data-testid="side-question">
+                {eventPanel}
+              </section>
+            ) : null}
+          </div>
         </main>
       )}
 

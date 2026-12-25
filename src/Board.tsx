@@ -5,8 +5,6 @@ type BoardProps = {
   position: number;
   lastRoll: [number, number] | null;
   rolling: boolean;
-  statusNote?: string;
-  totalLabel: string;
   children?: ReactNode;
 };
 
@@ -84,7 +82,7 @@ function fitSpaceNames(root: HTMLElement) {
   });
 }
 
-export function Board({ position, lastRoll, rolling, statusNote, totalLabel, children }: BoardProps) {
+export function Board({ position, lastRoll, rolling, children }: BoardProps) {
   const here = board[position];
   const boardRef = useRef<HTMLDivElement | null>(null);
 
@@ -144,17 +142,11 @@ export function Board({ position, lastRoll, rolling, statusNote, totalLabel, chi
         <div className="board-center">
           {children ?? (
             <>
-              <p className="center-kicker">Christmas Board</p>
               <h2>MOM-OPOLY</h2>
-              <p className="center-total">{totalLabel}</p>
               <div className="dice-row" aria-live="polite">
                 <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
                 <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
               </div>
-              <p className="center-here">
-                {statusNote ?? (lastRoll ? `Rolled ${lastRoll[0] + lastRoll[1]}` : "Ready to roll")}
-                <span>Now on {here?.name}</span>
-              </p>
             </>
           )}
         </div>
