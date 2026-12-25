@@ -732,26 +732,51 @@ p {
 .board-center h2 {
   position: absolute;
   left: 50%;
-  top: 34%;
+  top: 50%;
   z-index: 0;
   margin: 0;
-  transform: translate(-50%, -50%) rotate(-32deg);
-  font-size: clamp(1.7rem, 5.4vw, 3.2rem);
-  letter-spacing: 0.05em;
+  width: 128%;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  font-size: clamp(2.5rem, 8.2vw, 5rem);
+  letter-spacing: 0.04em;
   color: #c4121a;
   white-space: nowrap;
   pointer-events: none;
 }
 
-.center-rest .dice-row {
+.center-rest {
   position: relative;
-  z-index: 1;
-  margin-top: 28%;
+}
+
+.center-rest .dice-row {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  margin: 0;
+  pointer-events: none;
+}
+
+.die-spot {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
 }
 
 .dice-row {
   display: flex;
   gap: 10px;
+}
+
+.paris-photos {
+  display: grid;
+  gap: 6px;
+}
+
+.paris-photos .memory-picture {
+  margin: 0;
+  max-height: 72px;
+  object-fit: cover;
 }
 
 .die {
@@ -891,12 +916,8 @@ p {
   }
 
   .board-center h2 {
-    top: 26%;
-    font-size: clamp(1.25rem, 7vw, 1.8rem);
-  }
-
-  .center-rest .dice-row {
-    margin-top: 34%;
+    top: 46%;
+    font-size: clamp(1.7rem, 9vw, 2.4rem);
   }
 }
 

@@ -217,6 +217,12 @@ export const memoryStops = [
   },
 ] as const;
 
+/** Leave a photo empty to show the placeholder. To use a real photo later, put the file in public/ and set that slot to the filename. */
+export const disneylandParis = {
+  prize: 25,
+  photos: ["", "", ""] as const,
+};
+
 export const surpriseQuestion: Question = {
   id: 100,
   child: "Ezra",

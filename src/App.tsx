@@ -3,6 +3,7 @@ import { Board, Die } from "./Board";
 import {
   board,
   copy,
+  disneylandParis,
   gift,
   jailIndex,
   memoryImageSrc,
@@ -20,6 +21,7 @@ type Turn =
   | { kind: "question"; spaceIndex: number }
   | { kind: "surprise" }
   | { kind: "memory"; spaceIndex: number }
+  | { kind: "paris" }
   | { kind: "mystery" }
   | { kind: "jail" }
   | { kind: "rescue" }
@@ -76,6 +78,21 @@ function rollDie() {
 
 function randomDice(): [number, number] {
   return [rollDie(), rollDie()];
+}
+
+function randomDieSpots(): [{ x: number; y: number }, { x: number; y: number }] {
+  const pick = () => ({
+    x: 14 + Math.random() * 62,
+    y: 18 + Math.random() * 50,
+  });
+  const first = pick();
+  let second = pick();
+  for (let attempt = 0; attempt < 12 && Math.hypot(first.x - second.x, first.y - second.y) < 18; attempt += 1) {
+    second = pick();
+  }
+  const clearRoll = (spot: { x: number; y: number }) =>
+    spot.x > 74 && spot.y > 70 ? { x: spot.x - 22, y: spot.y - 18 } : spot;
+  return [clearRoll(first), clearRoll(second)];
 }
 
 function Snow() {
@@ -142,6 +159,7 @@ export default function App() {
   const [storyJailDone, setStoryJailDone] = useState(saved?.phase === "play" ? Boolean(saved.storyJailDone) : false);
   const [turn, setTurn] = useState<Turn>({ kind: "ready" });
   const [lastRoll, setLastRoll] = useState<[number, number] | null>(null);
+  const [dieSpots, setDieSpots] = useState(randomDieSpots);
   const [rolling, setRolling] = useState(false);
   const [statusNote, setStatusNote] = useState<string | undefined>();
   const [picked, setPicked] = useState<string | null>(null);
@@ -226,6 +244,14 @@ export default function App() {
       return;
     }
 
+    if (space.name === "Disneyland Paris") {
+      const awarded = nextTotal + disneylandParis.prize;
+      setTotal(awarded);
+      setTurn({ kind: "paris" });
+      persist({ phase: "play", position: spaceIndex, total: awarded, landings: nextLandings });
+      return;
+    }
+
     if (space.kind === "property" && space.questionId) {
       setTurn({ kind: "question", spaceIndex });
       persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
@@ -248,6 +274,7 @@ export default function App() {
       await wait(70);
     }
     setLastRoll(finalDice);
+    setDieSpots(randomDieSpots());
     setRolling(false);
   };
 
@@ -362,6 +389,7 @@ export default function App() {
     turn.kind === "question" ||
     turn.kind === "surprise" ||
     turn.kind === "memory" ||
+    turn.kind === "paris" ||
     turn.kind === "mystery" ||
     turn.kind === "jail" ||
     turn.kind === "rescue";
@@ -423,6 +451,27 @@ export default function App() {
           <h1>{currentMemory.place}</h1>
           <p className="memory-date">{currentMemory.date}</p>
           <img className="memory-picture" src={memoryImageSrc(currentMemory.image)} alt="Memory Lane picture slot" />
+          <button className="primary" type="button" onClick={leaveQuestion}>
+            Continue
+          </button>
+        </div>
+      )}
+
+      {turn.kind === "paris" && (
+        <div data-testid="disneyland-paris">
+          <p className="kicker">Disneyland Paris</p>
+          <h1>Memory photos</h1>
+          <div className="paris-photos">
+            {disneylandParis.photos.map((photo, index) => (
+              <img
+                key={index}
+                className="memory-picture"
+                src={memoryImageSrc(photo)}
+                alt={`Disneyland Paris photo slot ${index + 1}`}
+              />
+            ))}
+          </div>
+          <p className="feedback good">{money(disneylandParis.prize)} added.</p>
           <button className="primary" type="button" onClick={leaveQuestion}>
             Continue
           </button>
@@ -507,8 +556,12 @@ export default function App() {
             <div className="center-rest">
               <h2>MOM-OPOLY</h2>
               <div className="dice-row" aria-live="polite">
-                <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
-                <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
+                <span className="die-spot" style={{ left: `${dieSpots[0].x}%`, top: `${dieSpots[0].y}%` }}>
+                  <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
+                </span>
+                <span className="die-spot" style={{ left: `${dieSpots[1].x}%`, top: `${dieSpots[1].y}%` }}>
+                  <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
+                </span>
               </div>
               <button
                 className="roll-button"

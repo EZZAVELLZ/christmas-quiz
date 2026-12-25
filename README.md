@@ -13,6 +13,7 @@ All questions, answers, prizes, board names, and jail copy live in [`src/data/qu
 - The fifth roll lands on a mystery gift and sends Mum to jail. She needs a double to leave, misses three times, then Child 1, Child 2, Child 3, and Ezra break her out by helicopter.
 - After that first jail visit, a later mystery or jail landing asks the surprise question in `surpriseQuestion`.
 - Memory Lane stops are board spaces 5, 15, 25, and 35. Each stop in `memoryStops` shows a hospital name and date. Leave `image` empty to keep the placeholder, or put a picture in `public/` and set `image` to that filename.
+- Landing on Disneyland Paris awards the prize in `disneylandParis` and shows its photo slots. Leave a photo empty to keep the placeholder, or put a picture in `public/` and set that slot to the filename.
 
 ## Run locally
 
