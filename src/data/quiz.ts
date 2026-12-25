@@ -43,6 +43,7 @@ export type PlaceStop =
     }
   | { kind: "perform"; prompt: string }
   | { kind: "fact"; prompt: string }
+  | { kind: "photo"; prompt: string; image: string; alt: string }
   | { kind: "gift"; prompt: string; prize: number };
 
 export const questions: Question[] = [
@@ -159,11 +160,73 @@ export function prizeForStop(landing: number) {
 
 /** Evesham pays £25. The tenth opening stop then tops the bank up to the usual jail total. */
 export function openingPrize(landing: number, place: string, paidSoFar: number) {
-  if (landing < 1 || landing > 10) return 0;
   if (place === "Evesham") return eveshamPrize;
+  if (landing < 1 || landing > 10) return 0;
   if (landing === 10) return Math.round((jailBankTarget - paidSoFar) * 100) / 100;
   return stopPrizes[landing - 1] ?? 0;
 }
+
+export const hawkesyardMessage =
+  "Finally home. Thank you for being the best mom ever and here is a little token of appreciation.";
+
+export type MysteryQuestion =
+  | { kind: "judge"; prompt: string; answer: string }
+  | { kind: "text"; prompt: string; answers: string[] }
+  | { kind: "choice"; prompt: string; choices: string[]; answer: string };
+
+export const mysteryQuestions: MysteryQuestion[] = [
+  {
+    kind: "judge",
+    prompt:
+      "Who is the British primatologist famous for spending over 60 years studying wild chimpanzees in Tanzania's Gombe Stream National Park?",
+    answer: "Jane Goodall",
+  },
+  {
+    kind: "text",
+    prompt:
+      "What technique involves sewing a seam, trimming it, turning the fabric right-side out, and sewing a second seam to completely enclose the raw edges?",
+    answers: ["a french seam", "french seam"],
+  },
+  {
+    kind: "text",
+    prompt: "What are the small, triangular or diamond-shaped symbols printed along the edges of paper sewing patterns called?",
+    answers: ["notches"],
+  },
+  {
+    kind: "judge",
+    prompt: "Finish the lyric: Yo I'm just like my country, I'm ... Young, scrappy and hungry, and I'm not throwing away my shot.",
+    answer: "SHOT",
+  },
+  {
+    kind: "choice",
+    prompt: "What colour did you write the furious letter to Sophia's teacher in sixth form?",
+    choices: ["blue", "red", "black", "purple"],
+    answer: "red",
+  },
+  {
+    kind: "choice",
+    prompt: "What is Bu's favourite pastime?",
+    choices: [
+      "sitting on your fabric",
+      "biting your ankles",
+      "telling you off when you're singing/talking too loud",
+      "all of the above",
+    ],
+    answer: "all of the above",
+  },
+  {
+    kind: "choice",
+    prompt: "What was Simba's favourite game?",
+    choices: [
+      "stealing Bu's breakfast",
+      "jumping into the fridge",
+      "hide and seek",
+      "somersaulting over Bu to get into the garden",
+      "Simba's favourite game was any game he thought of in that moment",
+    ],
+    answer: "Simba's favourite game was any game he thought of in that moment",
+  },
+];
 
 export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest" | "memory";
 
@@ -215,7 +278,7 @@ export const board: BoardSpace[] = [
   { name: "Handsworth college", shortName: "Handsworth college", kind: "property", questionId: 5, color: "#d64545" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Wacky Warehouse", shortName: "Wacky Warehouse", kind: "property", questionId: 6, color: "#f0d24a" },
-  { name: "Butlins", shortName: "Butlins", kind: "property", questionId: 7, color: "#f0d24a" },
+  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 8, color: "#f0d24a" },
   { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 9, color: "#f0d24a" },
   { name: "Alton Towers", shortName: "Alton Towers", kind: "property", questionId: 1, color: "#3f9a4a" },
@@ -284,22 +347,22 @@ export function memoryStopAt(index: number) {
   return memoryStops.find((stop) => stop.index === index);
 }
 
-export function memoryImageSrc(image: string) {
-  if (!image) return `${import.meta.env.BASE_URL}memory-placeholder.svg`;
+export function memoryImageSrc(image: string, fallback = "memory-placeholder.svg") {
+  if (!image) return `${import.meta.env.BASE_URL}${fallback}`;
   if (image.startsWith("http") || image.startsWith("/")) return image;
   return `${import.meta.env.BASE_URL}${image}`;
 }
 
 export const copy = {
   welcomeLead:
-    "Roll two dice, travel the Christmas board, and answer a question on each property. Right answers add money. The first mystery gift sends you to jail. Later jail trips ask a surprise question. Memory Lane stops show a picture.",
+    "Roll two dice, travel the Christmas board, and answer a question on each property. Right answers add money. The first mystery gift sends you to jail. Later mystery parcels ask a question. Memory Lane stops show a picture.",
   mysteryTitle: "Mystery prize!",
   mysteryLead: "You unwrap the parcel… and it is a one-way ticket to jail.",
   jailTitle: "You're in jail",
   jailLead: "You need to roll a double to get out.",
   jailFailLead: "Not a double. You stay in jail.",
   rescueLead:
-    "Her kids save her in the helicopter: Child 1, Child 2, Child 3, and Ezra.",
+    "Her kids save her in the helicopter: Child 1, Child 2, Child 3, and Ezra. The helicopter takes her back to Start.",
   restLead: "A quiet Christmas stop. Catch your breath, then roll again.",
   jailVisitLead: "Just visiting. Nobody is keeping you here, so you can roll again.",
   finishLead: "That is the end of this Christmas trip around the board.",
@@ -419,6 +482,26 @@ const realStops: Record<string, PlaceStop> = {
     choices: ["Placeholder 1", "Placeholder 2", "Placeholder 3", "Placeholder 4"],
     answer: "",
     answersPending: true,
+  },
+  "Penns Lane Primary School": {
+    kind: "choice",
+    prompt: "Sophia did what after school activity in year 6 at Penns Lane Primary School?",
+    choices: ["kung fu", "swimming", "cheer leading", "break dancing"],
+    answer: "cheer leading",
+  },
+  "Sunshine Kids Club": {
+    kind: "choice",
+    prompt: "How many of us used to go to Sunshine Kids Club?",
+    choices: ["2", "3", "4", "5"],
+    answer: "5",
+    thanks:
+      "Technically you were #5 when you picked up an extra job for us. Thanks again for always working hard and never complaining to make life easy for us.",
+  },
+  "Yenton Primary School": {
+    kind: "photo",
+    prompt: "Nathaniel",
+    image: "",
+    alt: "Photo of Nathaniel placeholder",
   },
   Evesham: {
     kind: "gift",

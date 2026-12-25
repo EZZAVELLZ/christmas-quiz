@@ -7,15 +7,15 @@ import {
   finaleTotal,
   gift,
   hawkesyardIndex,
+  hawkesyardMessage,
   jailIndex,
   memoryImageSrc,
   memoryStopAt,
   money,
+  mysteryQuestions,
   nextPropertyIndex,
   openingPrize,
-  prizeForStop,
   stopForPlace,
-  surpriseQuestion,
 } from "./data/quiz";
 
 type Phase = "welcome" | "play" | "finale";
@@ -23,10 +23,11 @@ type Turn =
   | { kind: "ready" }
   | { kind: "busy" }
   | { kind: "question"; spaceIndex: number }
-  | { kind: "surprise" }
   | { kind: "memory"; spaceIndex: number }
   | { kind: "paris" }
   | { kind: "mystery" }
+  | { kind: "mysteryQuestion" }
+  | { kind: "home" }
   | { kind: "jail" }
   | { kind: "bail" }
   | { kind: "rescue" }
@@ -34,7 +35,6 @@ type Turn =
 
 const PROGRESS_KEY = "christmas-board-progress-v4";
 const SESSION_KEY = "christmas-board-open";
-const MAX_LANDINGS = 12;
 const QUESTION_ROLLS = 10;
 const STORY_JAIL_ROLL = 11;
 const JAIL_FAIL_ROLLS: [number, number][] = [
@@ -84,22 +84,83 @@ function diceForTotal(total: number): [number, number] {
   return pairs[Math.floor(Math.random() * pairs.length)] ?? [1, 1];
 }
 
+function isPlace(index: number) {
+  const space = board[index];
+  return Boolean(space && (space.kind === "property" || space.kind === "rest") && space.name);
+}
+
 function isQuestionPlace(index: number) {
   const space = board[index];
   return space?.kind === "property" && Boolean(space.name);
 }
 
-function openingQuestionRoll(from: number, avoidEvesham = false): [number, number] {
-  const options: [number, number][] = [];
+function rollToIndex(from: number, target: number): [number, number] {
+  const steps = (target - from + board.length) % board.length || board.length;
+  if (steps >= 2 && steps <= 12) return diceForTotal(steps);
+  return diceForTotal(2);
+}
+
+function normalizeAnswer(value: string) {
+  return value.trim().toLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+}
+
+function openingQuestionRoll(from: number, visited: string[], avoidEvesham = false): { dice: [number, number]; target: number } {
+  const options: { dice: [number, number]; target: number }[] = [];
   for (let first = 1; first <= 6; first += 1) {
     for (let second = 1; second <= 6; second += 1) {
       const index = (from + first + second) % board.length;
-      if (!isQuestionPlace(index)) continue;
-      if (avoidEvesham && board[index]?.name === "Evesham") continue;
-      options.push([first, second]);
+      const name = board[index]?.name ?? "";
+      if (!isQuestionPlace(index) || name === "Hawkesyard road" || visited.includes(name)) continue;
+      if (avoidEvesham && name === "Evesham") continue;
+      options.push({ dice: [first, second], target: index });
     }
   }
-  return options[Math.floor(Math.random() * options.length)] ?? randomDice();
+  if (options.length) return options[Math.floor(Math.random() * options.length)] ?? options[0];
+  for (let step = 1; step <= board.length; step += 1) {
+    const index = (from + step) % board.length;
+    const name = board[index]?.name ?? "";
+    if (!isQuestionPlace(index) || name === "Hawkesyard road" || visited.includes(name)) continue;
+    if (avoidEvesham && name === "Evesham") continue;
+    return { dice: rollToIndex(from, index), target: index };
+  }
+  return { dice: randomDice(), target: (from + 2) % board.length };
+}
+
+function nextTourRoll(
+  from: number,
+  visited: string[],
+  mysteryAsked: number,
+): { dice: [number, number]; target: number } {
+  const placesLeft = board.some(
+    (space, index) => isPlace(index) && space.name !== "Hawkesyard road" && !visited.includes(space.name),
+  );
+  if (!placesLeft) return { dice: rollToIndex(from, hawkesyardIndex), target: hawkesyardIndex };
+
+  const wantMystery = mysteryAsked < mysteryQuestions.length;
+  if (wantMystery) {
+    for (let steps = 2; steps <= 12; steps += 1) {
+      const index = (from + steps) % board.length;
+      if (board[index]?.kind === "mystery") return { dice: diceForTotal(steps), target: index };
+    }
+  }
+
+  const options: { dice: [number, number]; target: number }[] = [];
+  for (let first = 1; first <= 6; first += 1) {
+    for (let second = 1; second <= 6; second += 1) {
+      const index = (from + first + second) % board.length;
+      const space = board[index];
+      if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
+      options.push({ dice: [first, second], target: index });
+    }
+  }
+  if (options.length) return options[Math.floor(Math.random() * options.length)] ?? options[0];
+  for (let step = 1; step <= board.length; step += 1) {
+    const index = (from + step) % board.length;
+    const space = board[index];
+    if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
+    return { dice: rollToIndex(from, index), target: index };
+  }
+  return { dice: rollToIndex(from, hawkesyardIndex), target: hawkesyardIndex };
 }
 
 function openingMysteryRoll(from: number): [number, number] {
@@ -182,7 +243,10 @@ export default function App() {
   const [total, setTotal] = useState(0);
   const [bankAmount, setBankAmount] = useState(0);
   const [bankTone, setBankTone] = useState<"gold" | "red" | "green">("gold");
-  const [bankMotion, setBankMotion] = useState<"still" | "fall" | "rise">("still");
+  const [bankMotion, setBankMotion] = useState<"still" | "fall" | "rise" | "count">("still");
+  const [visitedPlaces, setVisitedPlaces] = useState<string[]>([]);
+  const [mysteryAsked, setMysteryAsked] = useState(0);
+  const [mysteryResult, setMysteryResult] = useState<"ask" | "right" | "wrong">("ask");
   const [bailFull, setBailFull] = useState(0);
   const [rescueReady, setRescueReady] = useState(false);
   const [landings, setLandings] = useState(0);
@@ -235,6 +299,9 @@ export default function App() {
     setJailFails(0);
     setStoryJail(false);
     setFlying(false);
+    setVisitedPlaces([]);
+    setMysteryAsked(0);
+    setMysteryResult("ask");
     resetBankStory();
     setPhase("play");
   };
@@ -257,6 +324,25 @@ export default function App() {
     setPhase("finale");
   };
 
+  const markVisited = (name: string) => {
+    setVisitedPlaces((current) => (current.includes(name) ? current : [...current, name]));
+  };
+
+  const beginHome = async (nextLandings: number, fromTotal: number) => {
+    setTurn({ kind: "home" });
+    setBankTone("green");
+    setBankMotion("count");
+    const frames = 32;
+    for (let frame = 1; frame <= frames; frame += 1) {
+      setBankAmount(Math.round((fromTotal + ((finaleTotal - fromTotal) * frame) / frames) * 100) / 100);
+      await wait(80);
+    }
+    setBankAmount(finaleTotal);
+    setTotal(finaleTotal);
+    await wait(700);
+    showFinale(hawkesyardIndex, finaleTotal, nextLandings);
+  };
+
   const landOn = (spaceIndex: number, nextLandings: number, nextTotal: number) => {
     const space = board[spaceIndex];
     setPosition(spaceIndex);
@@ -267,27 +353,30 @@ export default function App() {
     setTypedAnswer("");
     setMatches({});
     setSelected([]);
+    setMysteryResult("ask");
 
     if (!space) {
-      showFinale(spaceIndex, nextTotal, nextLandings);
+      setTurn({ kind: "ready" });
+      return;
+    }
+
+    if (space.name === "Hawkesyard road") {
+      markVisited(space.name);
+      void beginHome(nextLandings, nextTotal);
       return;
     }
 
     if (space.kind === "mystery") {
-      if (nextLandings >= MAX_LANDINGS) {
-        showFinale(spaceIndex, nextTotal, nextLandings);
+      if (!storyJailDone) {
+        setTurn({ kind: "mystery" });
         return;
       }
-      setTurn(storyJailDone ? { kind: "surprise" } : { kind: "mystery" });
+      setTurn({ kind: "mysteryQuestion" });
       return;
     }
 
-    if (space.kind === "jail" && storyJailDone) {
-      if (nextLandings >= MAX_LANDINGS) {
-        showFinale(spaceIndex, nextTotal, nextLandings);
-        return;
-      }
-      setTurn({ kind: "surprise" });
+    if (space.kind === "jail") {
+      setTurn({ kind: "rest", spaceIndex });
       return;
     }
 
@@ -299,6 +388,7 @@ export default function App() {
     }
 
     if (space.name === "Disneyland Paris") {
+      markVisited(space.name);
       const awarded = nextTotal + disneylandParis.prize;
       setTotal(awarded);
       setTurn({ kind: "paris" });
@@ -306,13 +396,9 @@ export default function App() {
     }
 
     if (space.kind === "property" && space.name) {
-      setStopPrize(nextLandings === 12 ? prizeForStop(nextLandings) : openingPrize(nextLandings, space.name, nextTotal));
+      markVisited(space.name);
+      setStopPrize(openingPrize(nextLandings, space.name, nextTotal));
       setTurn({ kind: "question", spaceIndex });
-      return;
-    }
-
-    if (nextLandings >= MAX_LANDINGS) {
-      showFinale(spaceIndex, nextTotal, nextLandings);
       return;
     }
 
@@ -365,17 +451,19 @@ export default function App() {
 
     if (turn.kind !== "ready" && turn.kind !== "rest") return;
     setTurn({ kind: "busy" });
-    const dice =
+    const plan =
       rollCount < QUESTION_ROLLS
-        ? openingQuestionRoll(position, landings === 9)
+        ? openingQuestionRoll(position, visitedPlaces, landings === 9)
         : rollCount === QUESTION_ROLLS
-          ? openingMysteryRoll(position)
-          : randomDice();
-    await animateRoll(dice);
+          ? (() => {
+              const dice = openingMysteryRoll(position);
+              return { dice, target: (position + dice[0] + dice[1]) % board.length };
+            })()
+          : nextTourRoll(position, visitedPlaces, mysteryAsked);
+    await animateRoll(plan.dice);
     setRollCount((count) => count + 1);
     setStatusNote(undefined);
-    const steps = dice[0] + dice[1];
-    const cursor = await moveToken(position, (position + steps) % board.length);
+    const cursor = await moveToken(position, plan.target);
     landOn(cursor, landings + 1, total);
   };
 
@@ -392,15 +480,10 @@ export default function App() {
 
   const currentStop =
     turn.kind === "question" ? stopForPlace(board[turn.spaceIndex]?.name ?? "", board[turn.spaceIndex]?.questionId) : null;
-  const currentQuestion =
-    turn.kind === "surprise"
-      ? surpriseQuestion
-      : currentStop?.kind === "choice"
-        ? currentStop
-        : null;
+  const currentQuestion = currentStop?.kind === "choice" ? currentStop : null;
   const currentMemory = turn.kind === "memory" ? memoryStopAt(turn.spaceIndex) : null;
-  const currentPrize =
-    turn.kind === "surprise" ? surpriseQuestion.prize : turn.kind === "question" ? stopPrize : 0;
+  const currentPrize = turn.kind === "question" ? stopPrize : 0;
+  const currentMystery = mysteryQuestions[mysteryAsked % mysteryQuestions.length];
 
   const choose = (choice: string) => {
     if (!currentQuestion || status === "right") return;
@@ -441,10 +524,6 @@ export default function App() {
   };
 
   const leaveQuestion = () => {
-    if (landings >= MAX_LANDINGS) {
-      showFinale(position, total, landings);
-      return;
-    }
     setTurn({ kind: "ready" });
     setPicked(null);
     setStatus("ask");
@@ -452,13 +531,36 @@ export default function App() {
     setTypedAnswer("");
     setMatches({});
     setSelected([]);
+    setMysteryResult("ask");
+  };
+
+  const leaveMystery = () => {
+    setMysteryAsked((count) => count + 1);
+    leaveQuestion();
+  };
+
+  const submitMysteryText = () => {
+    if (currentMystery?.kind !== "text" || mysteryResult !== "ask") return;
+    const given = normalizeAnswer(typedAnswer);
+    setMysteryResult(currentMystery.answers.includes(given) ? "right" : "wrong");
+  };
+
+  const chooseMystery = (choice: string) => {
+    if (currentMystery?.kind !== "choice" || mysteryResult !== "ask") return;
+    setPicked(choice);
+    setMysteryResult(choice === currentMystery.answer ? "right" : "wrong");
+  };
+
+  const judgeMystery = (correct: boolean) => {
+    if (currentMystery?.kind !== "judge" || mysteryResult !== "ask") return;
+    setMysteryResult(correct ? "right" : "wrong");
   };
 
   const awardStop = () => {
     if (status === "right") return;
     setStatus("right");
     if (!awardedThisTurn) {
-      setTotal(landings === 12 ? finaleTotal : total + currentPrize);
+      setTotal(total + currentPrize);
       setAwardedThisTurn(true);
     }
   };
@@ -498,11 +600,6 @@ export default function App() {
 
   const leaveRescue = () => {
     if (!rescueReady) return;
-    const next = hawkesyardIndex;
-    if (landings >= MAX_LANDINGS) {
-      showFinale(next, total, landings);
-      return;
-    }
     setTurn({ kind: "busy" });
     setStatusNote("Helicopter rescue");
     setStoryJailDone(true);
@@ -512,78 +609,132 @@ export default function App() {
 
   const finishFlight = () => {
     setFlying(false);
-    landOn(hawkesyardIndex, landings + 1, total);
+    setPosition(0);
+    setStatusNote("Back at Start");
+    setTurn({ kind: "ready" });
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
   const showPanel =
     turn.kind === "question" ||
-    turn.kind === "surprise" ||
     turn.kind === "memory" ||
     turn.kind === "paris" ||
     turn.kind === "mystery" ||
-    turn.kind === "jail";
+    turn.kind === "mysteryQuestion" ||
+    turn.kind === "home" ||
+    turn.kind === "jail" ||
+    turn.kind === "rest";
 
   const eventPanel = (
     <>
-      {turn.kind === "surprise" && currentQuestion && "child" in currentQuestion && (
-        <>
-          <p className="progress">Surprise question</p>
-          <p className="kicker">Later jail visit</p>
-          <h1>{currentQuestion.prompt}</h1>
-          <p className="amount-banner">Worth {money(currentPrize)}</p>
-          <div className="choices">
-            {currentQuestion.choices.map((choice) => {
-              let extra = "";
-              if (picked === choice && status === "right") extra = " correct";
-              if (picked === choice && status === "wrong") extra = " wrong";
-              return (
-                <button key={choice} className={`choice${extra}`} type="button" onClick={() => choose(choice)}>
-                  {choice}
-                </button>
-              );
-            })}
-          </div>
-          {status === "right" && (
+      {turn.kind === "mysteryQuestion" && currentMystery && (
+        <div data-testid="mystery-question">
+          <p className="kicker">Mystery parcel</p>
+          <h1>{currentMystery.prompt}</h1>
+          {currentMystery.kind === "judge" && (
             <>
-              <p className="feedback good">Yes! {money(currentPrize)} added.</p>
-              <button className="primary" type="button" onClick={leaveQuestion}>
-                Continue
+              <p className="lead">Mum answers, then the family judges.</p>
+              {mysteryResult === "ask" && (
+                <>
+                  <form
+                    className="answer-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                    }}
+                  >
+                    <input
+                      data-testid="mystery-answer"
+                      value={typedAnswer}
+                      onChange={(event) => setTypedAnswer(event.target.value)}
+                      aria-label="Your answer"
+                    />
+                  </form>
+                  <div className="row-actions">
+                    <button className="primary" type="button" data-testid="family-correct" onClick={() => judgeMystery(true)}>
+                      Correct
+                    </button>
+                    <button className="secondary" type="button" data-testid="family-wrong" onClick={() => judgeMystery(false)}>
+                      Not correct
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          {currentMystery.kind === "text" && mysteryResult === "ask" && (
+            <form
+              className="answer-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitMysteryText();
+              }}
+            >
+              <input
+                data-testid="mystery-answer"
+                value={typedAnswer}
+                onChange={(event) => setTypedAnswer(event.target.value)}
+                aria-label="Your answer"
+              />
+              <button className="primary" type="submit">
+                Check
               </button>
-            </>
+            </form>
           )}
-          {status === "wrong" && (
-            <>
-              <p className="feedback kind">Not quite. Try again, or keep going.</p>
-              <div className="row-actions">
-                <button
-                  className="primary"
-                  type="button"
-                  onClick={() => {
-                    setPicked(null);
-                    setTypedAnswer("");
-                    setMatches({});
-                    setStatus("ask");
-                  }}
-                >
-                  Try again
-                </button>
-                <button className="secondary" type="button" onClick={leaveQuestion}>
-                  Keep going
-                </button>
-              </div>
-            </>
+          {currentMystery.kind === "choice" && (
+            <div className="choices">
+              {currentMystery.choices.map((choice) => {
+                let extra = "";
+                if (picked === choice && mysteryResult === "right") extra = " correct";
+                if (picked === choice && mysteryResult === "wrong") extra = " wrong";
+                return (
+                  <button
+                    key={choice}
+                    className={`choice${extra}`}
+                    type="button"
+                    disabled={mysteryResult !== "ask"}
+                    onClick={() => chooseMystery(choice)}
+                  >
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
           )}
-        </>
+          {mysteryResult === "right" && <p className="feedback good">Yes, that's right.</p>}
+          {mysteryResult === "wrong" && <p className="feedback kind">Not quite.</p>}
+          {mysteryResult !== "ask" && (
+            <button className="primary" type="button" data-testid="mystery-continue" onClick={leaveMystery}>
+              Continue
+            </button>
+          )}
+        </div>
+      )}
+
+      {turn.kind === "home" && (
+        <div data-testid="hawkesyard-home">
+          <p className="kicker">Hawkesyard road</p>
+          <h1>{hawkesyardMessage}</h1>
+        </div>
+      )}
+
+      {turn.kind === "rest" && (
+        <div data-testid="rest-stop">
+          <p className="kicker">{board[turn.spaceIndex]?.name}</p>
+          <h1>{board[turn.spaceIndex]?.kind === "jail" ? copy.jailVisitLead : copy.restLead}</h1>
+        </div>
       )}
 
       {turn.kind === "question" && currentStop && (
         <>
           <p className="progress">{board[turn.spaceIndex]?.name}</p>
           <h1>{currentStop.prompt}</h1>
-          <p className="amount-banner">Worth {money(currentPrize)}</p>
+          {currentPrize > 0 && <p className="amount-banner">Worth {money(currentPrize)}</p>}
           {currentStop.kind === "choice" && currentStop.answersPending && (
-            <p className="lead">Placeholder answers. Ezra will add the real choices later.</p>
+            <p className="lead">
+              {currentStop.choices.some((choice) => choice.startsWith("Placeholder"))
+                ? "Placeholder answers. Ezra will add the real choices later."
+                : "The correct answer is still pending. Ezra will mark it later."}
+            </p>
           )}
 
           {currentStop.kind === "choice" && (
@@ -700,6 +851,19 @@ export default function App() {
             </button>
           )}
 
+          {currentStop.kind === "photo" && status !== "right" && (
+            <div data-testid="yenton-photo">
+              <img
+                className="memory-picture"
+                src={memoryImageSrc(currentStop.image, "nathaniel-placeholder.svg")}
+                alt={currentStop.alt}
+              />
+              <button className="primary" type="button" data-testid="photo-continue" onClick={awardStop}>
+                Continue
+              </button>
+            </div>
+          )}
+
           {currentStop.kind === "gift" && status !== "right" && (
             <button className="primary" type="button" data-testid="gift-continue" onClick={awardStop}>
               Continue
@@ -709,11 +873,16 @@ export default function App() {
           {status === "right" && (
             <>
               <p className="feedback good">
-                {landings === 12
-                  ? `The bank is now ${money(finaleTotal)}.`
-                  : currentStop.kind === "fact" || currentStop.kind === "gift"
+                {currentStop.kind === "fact" ||
+                currentStop.kind === "gift" ||
+                currentStop.kind === "photo" ||
+                (currentStop.kind === "choice" && currentStop.answersPending)
+                  ? currentPrize > 0
                     ? `${money(currentPrize)} added.`
-                    : `Yes! ${money(currentPrize)} added.`}
+                    : "Continue when you are ready."
+                  : currentPrize > 0
+                    ? `Yes! ${money(currentPrize)} added.`
+                    : "Yes!"}
               </p>
               {currentStop.kind === "choice" && currentStop.thanks && <p className="feedback good">{currentStop.thanks}</p>}
               <button className="primary" type="button" onClick={leaveQuestion}>
@@ -815,7 +984,7 @@ export default function App() {
             <p className="kicker">A gift from {gift.fromWhom}</p>
             <h1>Merry Christmas, {gift.forWhom}</h1>
             <p className="lead">{copy.welcomeLead}</p>
-            <p className="lead">Some places still ask a placeholder question, ready for the rest of the family facts.</p>
+            <p className="lead">Alton Towers still has placeholder answers, ready for Ezra to finish that question. Yenton Primary School still needs Nathaniel's photo.</p>
             <button className="primary" type="button" onClick={() => start()}>
               Open your gift
             </button>
@@ -829,7 +998,7 @@ export default function App() {
             position={position}
             lastRoll={lastRoll}
             rolling={rolling}
-            flightTo={flying ? hawkesyardIndex : null}
+            flightTo={flying ? 0 : null}
             onFlightEnd={finishFlight}
           >
             <div className="center-rest">
@@ -855,7 +1024,7 @@ export default function App() {
           </Board>
           <div className="side-stack">
             <aside
-              className={`bank-panel bank-${bankTone}${bankMotion === "still" ? "" : ` bank-${bankMotion}`}`}
+              className={`bank-panel bank-${bankTone}${bankMotion === "still" ? "" : ` bank-${bankMotion}`}${turn.kind === "home" ? " bank-count" : ""}`}
               data-testid="money-bank"
               aria-live="polite"
             >
@@ -932,6 +1101,9 @@ export default function App() {
                 setPosition(0);
                 setTotal(0);
                 setLandings(0);
+                setVisitedPlaces([]);
+                setMysteryAsked(0);
+                setMysteryResult("ask");
                 resetBankStory();
               }}
             >
