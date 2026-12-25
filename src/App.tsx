@@ -3,7 +3,6 @@ import { Board, Die, TOKEN_HOP_MS } from "./Board";
 import {
   board,
   copy,
-  disneylandParis,
   finaleTotal,
   gift,
   hawkesyardIndex,
@@ -26,7 +25,6 @@ type Turn =
   | { kind: "busy" }
   | { kind: "question"; spaceIndex: number }
   | { kind: "memory"; spaceIndex: number }
-  | { kind: "paris" }
   | { kind: "mystery" }
   | { kind: "mysteryQuestion" }
   | { kind: "home" }
@@ -243,21 +241,25 @@ function Snow() {
   );
 }
 
-function Confetti() {
+function Confetti({ count = 28, burst = false }: { count?: number; burst?: boolean }) {
   const bits = useMemo(
     () =>
-      Array.from({ length: 28 }, (_, i) => ({
+      Array.from({ length: count }, (_, i) => ({
         id: i,
-        left: `${(i * 13) % 100}%`,
-        color: ["#b4232c", "#d4a017", "#1f7a45", "#fff6e8"][i % 4],
-        delay: `${(i % 8) * 0.12}s`,
+        left: `${(i * 17) % 100}%`,
+        color: ["#b4232c", "#d4a017", "#1f7a45", "#fff6e8", "#2f6fbf", "#c4519a"][i % 6],
+        delay: `${(i % 12) * 0.05}s`,
+        drift: `${((i % 9) - 4) * 18}px`,
       })),
-    [],
+    [count],
   );
   return (
-    <div className="confetti" aria-hidden="true">
+    <div className={`confetti${burst ? " confetti-burst" : ""}`} data-testid={burst ? "hawkesyard-confetti" : undefined} aria-hidden="true">
       {bits.map((bit) => (
-        <i key={bit.id} style={{ left: bit.left, background: bit.color, animationDelay: bit.delay }} />
+        <i
+          key={bit.id}
+          style={{ left: bit.left, background: bit.color, animationDelay: bit.delay, ["--drift" as string]: bit.drift }}
+        />
       ))}
     </div>
   );
@@ -294,7 +296,6 @@ export default function App() {
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [stopPrize, setStopPrize] = useState(0);
-  const [parisPrize, setParisPrize] = useState(0);
 
   useEffect(() => {
     if (bankTone === "gold") setBankAmount(total);
@@ -419,19 +420,6 @@ export default function App() {
       const awarded = nextTotal + (memoryStopAt(spaceIndex)?.prize ?? 0);
       setTotal(awarded);
       setTurn({ kind: "memory", spaceIndex });
-      return;
-    }
-
-    if (space.name === "Disneyland Paris") {
-      markVisited(space.name);
-      const left = placesLeftAfter(visitedPlaces, space.name);
-      const prize =
-        left === 0 && nextLandings > 10
-          ? Math.max(0, Math.round((preHawkesyardTarget - nextTotal) * 100) / 100)
-          : disneylandParis.prize;
-      setParisPrize(prize);
-      setTotal(nextTotal + prize);
-      setTurn({ kind: "paris" });
       return;
     }
 
@@ -658,7 +646,6 @@ export default function App() {
   const showPanel =
     turn.kind === "question" ||
     turn.kind === "memory" ||
-    turn.kind === "paris" ||
     turn.kind === "mystery" ||
     turn.kind === "mysteryQuestion" ||
     turn.kind === "home" ||
@@ -754,6 +741,11 @@ export default function App() {
         <div data-testid="hawkesyard-home">
           <p className="kicker">Hawkesyard road</p>
           <h1>{hawkesyardMessage}</h1>
+          <img
+            className="hawkesyard-family hawkesyard-family-card"
+            src={`${import.meta.env.BASE_URL}hawkesyard-family.png`}
+            alt="Family"
+          />
         </div>
       )}
 
@@ -771,7 +763,15 @@ export default function App() {
           {currentStop.kind === "choice" && currentStop.image && (
             <img
               className="stop-photo"
-              data-testid="petes-photo"
+              data-testid={
+                currentStop.image === "petes-sew-good.jpg"
+                  ? "petes-photo"
+                  : currentStop.image === "crete.jpg"
+                    ? "crete-photo"
+                    : currentStop.image === "scouts.jpg"
+                      ? "scouts-photo"
+                      : "stop-photo"
+              }
               src={memoryImageSrc(currentStop.image)}
               alt={currentStop.alt ?? board[turn.spaceIndex]?.name ?? "Stop photo"}
             />
@@ -909,6 +909,7 @@ export default function App() {
             <div data-testid="yenton-photo">
               <img
                 className="memory-picture"
+                data-testid="yenton-nathaniel"
                 src={memoryImageSrc(currentStop.image, "nathaniel-placeholder.svg")}
                 alt={currentStop.alt}
               />
@@ -975,33 +976,16 @@ export default function App() {
           <p className="kicker">Memory Lane</p>
           <h1>{currentMemory.place}</h1>
           <p className="memory-date">{currentMemory.date}</p>
-          <img
-            className="memory-picture"
-            data-testid={currentMemory.image ? "memory-photo" : "memory-placeholder"}
-            src={memoryImageSrc(currentMemory.image)}
-            alt={currentMemory.image ? `${currentMemory.place}, ${currentMemory.date}` : "Memory Lane picture slot"}
-          />
-          <button className="primary" type="button" onClick={leaveQuestion}>
-            Continue
-          </button>
-        </div>
-      )}
-
-      {turn.kind === "paris" && (
-        <div data-testid="disneyland-paris">
-          <p className="kicker">Disneyland Paris</p>
-          <h1>Memory photos</h1>
-          <div className="paris-photos">
-            {disneylandParis.photos.map((photo, index) => (
-              <img
-                key={index}
-                className="memory-picture"
-                src={memoryImageSrc(photo)}
-                alt={`Disneyland Paris photo slot ${index + 1}`}
-              />
-            ))}
-          </div>
-          <p className="feedback good">{money(parisPrize)} added.</p>
+          {("images" in currentMemory ? currentMemory.images : [currentMemory.image]).map((image, index) => (
+            <img
+              key={`${image}-${index}`}
+              className={`memory-picture${"images" in currentMemory && currentMemory.images.length > 1 ? " memory-picture-pair" : ""}`}
+              data-testid={image ? "memory-photo" : "memory-placeholder"}
+              data-photo={image || undefined}
+              src={memoryImageSrc(image)}
+              alt={image ? `${currentMemory.place}, ${currentMemory.date}` : "Memory Lane picture slot"}
+            />
+          ))}
           <button className="primary" type="button" onClick={leaveQuestion}>
             Continue
           </button>
@@ -1033,6 +1017,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <Snow />
+      {phase === "play" && turn.kind === "home" && <Confetti count={160} burst />}
 
       {phase === "welcome" && (
         <main className="card">
@@ -1043,7 +1028,7 @@ export default function App() {
             <p className="kicker">A gift from {gift.fromWhom}</p>
             <h1>Merry Christmas, {gift.forWhom}</h1>
             <p className="lead">{copy.welcomeLead}</p>
-            <p className="lead">Brownies still asks a placeholder question. Yenton Primary School still needs Nathaniel's photo.</p>
+            <p className="lead">Brownies still asks a placeholder question.</p>
             <button className="primary" type="button" onClick={() => start()}>
               Open your gift
             </button>
@@ -1061,24 +1046,37 @@ export default function App() {
             onFlightEnd={finishFlight}
           >
             <div className="center-rest">
-              <h2>MOM-OPOLY</h2>
-              <div className="dice-row" aria-live="polite">
-                <span className="die-spot" style={{ left: `${dieSpots[0].x}%`, top: `${dieSpots[0].y}%` }}>
-                  <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
-                </span>
-                <span className="die-spot" style={{ left: `${dieSpots[1].x}%`, top: `${dieSpots[1].y}%` }}>
-                  <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
-                </span>
-              </div>
-              <button
-                className="roll-button"
-                type="button"
-                data-testid="roll-dice"
-                onClick={() => void rollDice()}
-                disabled={!canRoll || rolling}
-              >
-                {rolling ? "Rolling…" : "Roll"}
-              </button>
+              {turn.kind === "home" ? (
+                <img
+                  className="hawkesyard-family"
+                  data-testid="hawkesyard-family"
+                  src={`${import.meta.env.BASE_URL}hawkesyard-family.png`}
+                  alt="Family"
+                />
+              ) : (
+                <h2>MOM-OPOLY</h2>
+              )}
+              {turn.kind !== "home" && (
+                <div className="dice-row" aria-live="polite">
+                  <span className="die-spot" style={{ left: `${dieSpots[0].x}%`, top: `${dieSpots[0].y}%` }}>
+                    <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
+                  </span>
+                  <span className="die-spot" style={{ left: `${dieSpots[1].x}%`, top: `${dieSpots[1].y}%` }}>
+                    <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
+                  </span>
+                </div>
+              )}
+              {turn.kind !== "home" && (
+                <button
+                  className="roll-button"
+                  type="button"
+                  data-testid="roll-dice"
+                  onClick={() => void rollDice()}
+                  disabled={!canRoll || rolling}
+                >
+                  {rolling ? "Rolling…" : "Roll"}
+                </button>
+              )}
             </div>
           </Board>
           <div className="side-stack">

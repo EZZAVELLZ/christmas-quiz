@@ -494,11 +494,43 @@ p {
   animation: confetti-fall 2.8s ease-in forwards;
 }
 
+.confetti-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.confetti-burst i {
+  width: 12px;
+  height: 16px;
+  animation-duration: 3.2s;
+}
+
 @keyframes confetti-fall {
   to {
-    transform: translateY(520px) rotate(240deg);
+    transform: translate(var(--drift, 0px), 110vh) rotate(240deg);
     opacity: 0.15;
   }
+}
+
+.hawkesyard-family {
+  display: block;
+  width: min(100%, 460px);
+  max-height: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+  background: none;
+  pointer-events: none;
+}
+
+.hawkesyard-family-card {
+  width: 100%;
+  margin: 8px 0 0;
+}
+
+.board-center:has(.hawkesyard-family) h2 {
+  display: none;
 }
 
 .welcome-tree {
@@ -717,6 +749,10 @@ p {
   background: #f4ead8;
 }
 
+.memory-picture-pair {
+  max-height: 168px;
+}
+
 .stop-photo {
   display: block;
   width: 100%;
@@ -781,7 +817,7 @@ p {
   left: 0;
   top: 0;
   z-index: 7;
-  width: clamp(92px, 18vw, 156px);
+  width: clamp(128px, 24vw, 210px);
   height: auto;
   background: none;
   pointer-events: none;
@@ -985,17 +1021,6 @@ p {
 .dice-row {
   display: flex;
   gap: 10px;
-}
-
-.paris-photos {
-  display: grid;
-  gap: 6px;
-}
-
-.paris-photos .memory-picture {
-  margin: 0;
-  max-height: 72px;
-  object-fit: cover;
 }
 
 .die {
