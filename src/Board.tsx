@@ -134,7 +134,7 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
       observer.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, []);
+  }, [position]);
 
   return (
     <div className="board-wrap">
@@ -177,9 +177,13 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
               {space.kind === "mystery" && <span className="space-prize">?</span>}
               {space.kind === "memory" && <span className="space-memory" aria-hidden="true" />}
               {index === position && (
-                <span className="token" title="Mum" aria-hidden="true">
-                  ★
-                </span>
+                <img
+                  className="token"
+                  src={`${import.meta.env.BASE_URL}player-marker.png`}
+                  alt=""
+                  title="Mum"
+                  aria-hidden="true"
+                />
               )}
             </div>
           );
