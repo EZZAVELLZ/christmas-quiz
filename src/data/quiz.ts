@@ -252,14 +252,15 @@ export const copy = {
   jailLead: "You need to roll a double to get out.",
   jailFailLead: "Not a double. You stay in jail.",
   rescueLead:
-    "Her 4 kids have broken her out of jail and taken her away in a helicopter: Child 1, Child 2, Child 3, and Ezra.",
+    "Her kids save her in the helicopter: Child 1, Child 2, Child 3, and Ezra.",
   restLead: "A quiet Christmas stop. Catch your breath, then roll again.",
   jailVisitLead: "Just visiting. Nobody is keeping you here, so you can roll again.",
   finishLead: "That is the end of this Christmas trip around the board.",
 };
 
 export function money(amount: number): string {
-  return `${currency}${amount}`;
+  const value = Math.round(amount * 100) / 100;
+  return `${currency}${Number.isInteger(value) ? value : value.toFixed(2)}`;
 }
 
 export function questionById(id: number): Question {
