@@ -128,17 +128,21 @@ function openingQuestionRoll(from: number, visited: string[], avoidEvesham = fal
   return { dice: randomDice(), target: (from + 2) % board.length };
 }
 
+const memoryIndexes = [5, 15, 25, 35];
+
 function nextTourRoll(
   from: number,
   visited: string[],
   mysteryAsked: number,
+  visitedMemory: number[],
 ): { dice: [number, number]; target: number } {
   const placesLeft = board.some(
     (space, index) => isPlace(index) && space.name !== "Hawkesyard road" && !visited.includes(space.name),
   );
-  if (!placesLeft) return { dice: rollToIndex(from, hawkesyardIndex), target: hawkesyardIndex };
+  const memoryLeft = memoryIndexes.some((index) => !visitedMemory.includes(index));
+  if (!placesLeft && !memoryLeft) return { dice: rollToIndex(from, hawkesyardIndex), target: hawkesyardIndex };
 
-  const wantMystery = mysteryAsked < mysteryQuestions.length;
+  const wantMystery = placesLeft && mysteryAsked < mysteryQuestions.length;
   if (wantMystery) {
     for (let steps = 2; steps <= 12; steps += 1) {
       const index = (from + steps) % board.length;
@@ -146,23 +150,43 @@ function nextTourRoll(
     }
   }
 
-  const options: { dice: [number, number]; target: number }[] = [];
-  for (let first = 1; first <= 6; first += 1) {
-    for (let second = 1; second <= 6; second += 1) {
-      const index = (from + first + second) % board.length;
-      const space = board[index];
-      if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
-      options.push({ dice: [first, second], target: index });
+  if (memoryLeft) {
+    for (let steps = 2; steps <= 12; steps += 1) {
+      const index = (from + steps) % board.length;
+      if (board[index]?.kind === "memory" && !visitedMemory.includes(index)) {
+        return { dice: diceForTotal(steps), target: index };
+      }
     }
   }
-  if (options.length) return options[Math.floor(Math.random() * options.length)] ?? options[0];
-  for (let step = 1; step <= board.length; step += 1) {
-    const index = (from + step) % board.length;
-    const space = board[index];
-    if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
-    return { dice: rollToIndex(from, index), target: index };
+
+  if (placesLeft) {
+    const options: { dice: [number, number]; target: number }[] = [];
+    for (let first = 1; first <= 6; first += 1) {
+      for (let second = 1; second <= 6; second += 1) {
+        const index = (from + first + second) % board.length;
+        const space = board[index];
+        if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
+        options.push({ dice: [first, second], target: index });
+      }
+    }
+    if (options.length) return options[Math.floor(Math.random() * options.length)] ?? options[0];
+    for (let step = 1; step <= board.length; step += 1) {
+      const index = (from + step) % board.length;
+      const space = board[index];
+      if (!space || !isPlace(index) || space.name === "Hawkesyard road" || visited.includes(space.name)) continue;
+      return { dice: rollToIndex(from, index), target: index };
+    }
   }
-  return { dice: rollToIndex(from, hawkesyardIndex), target: hawkesyardIndex };
+
+  for (let steps = 12; steps >= 2; steps -= 1) {
+    const index = (from + steps) % board.length;
+    const space = board[index];
+    if (!space || index === hawkesyardIndex) continue;
+    if (space.kind === "property" || space.kind === "rest") continue;
+    if (space.kind === "memory" && visitedMemory.includes(index)) continue;
+    return { dice: diceForTotal(steps), target: index };
+  }
+  return { dice: diceForTotal(2), target: (from + 2) % board.length };
 }
 
 function openingMysteryRoll(from: number): [number, number] {
@@ -247,6 +271,7 @@ export default function App() {
   const [bankTone, setBankTone] = useState<"gold" | "red" | "green">("gold");
   const [bankMotion, setBankMotion] = useState<"still" | "fall" | "rise" | "count">("still");
   const [visitedPlaces, setVisitedPlaces] = useState<string[]>([]);
+  const [visitedMemory, setVisitedMemory] = useState<number[]>([]);
   const [mysteryAsked, setMysteryAsked] = useState(0);
   const [mysteryResult, setMysteryResult] = useState<"ask" | "right" | "wrong">("ask");
   const [bailFull, setBailFull] = useState(0);
@@ -303,6 +328,7 @@ export default function App() {
     setStoryJail(false);
     setFlying(false);
     setVisitedPlaces([]);
+    setVisitedMemory([]);
     setMysteryAsked(0);
     setMysteryResult("ask");
     resetBankStory();
@@ -389,6 +415,7 @@ export default function App() {
     }
 
     if (space.kind === "memory") {
+      setVisitedMemory((current) => (current.includes(spaceIndex) ? current : [...current, spaceIndex]));
       const awarded = nextTotal + (memoryStopAt(spaceIndex)?.prize ?? 0);
       setTotal(awarded);
       setTurn({ kind: "memory", spaceIndex });
@@ -472,7 +499,7 @@ export default function App() {
               const dice = openingMysteryRoll(position);
               return { dice, target: (position + dice[0] + dice[1]) % board.length };
             })()
-          : nextTourRoll(position, visitedPlaces, mysteryAsked);
+          : nextTourRoll(position, visitedPlaces, mysteryAsked, visitedMemory);
     await animateRoll(plan.dice);
     setRollCount((count) => count + 1);
     setStatusNote(undefined);
@@ -741,6 +768,14 @@ export default function App() {
         <>
           <p className="progress">{board[turn.spaceIndex]?.name}</p>
           <h1>{currentStop.prompt}</h1>
+          {currentStop.kind === "choice" && currentStop.image && (
+            <img
+              className="stop-photo"
+              data-testid="petes-photo"
+              src={memoryImageSrc(currentStop.image)}
+              alt={currentStop.alt ?? board[turn.spaceIndex]?.name ?? "Stop photo"}
+            />
+          )}
           {currentPrize > 0 && <p className="amount-banner">Worth {money(currentPrize)}</p>}
           {currentStop.kind === "choice" && currentStop.answersPending && (
             <p className="lead">
@@ -750,7 +785,7 @@ export default function App() {
             </p>
           )}
 
-          {currentStop.kind === "choice" && (
+          {currentStop.kind === "choice" && !(currentStop.image && status === "right") && (
             <div className="choices">
               {currentStop.choices.map((choice) => {
                 let extra = "";
@@ -940,7 +975,12 @@ export default function App() {
           <p className="kicker">Memory Lane</p>
           <h1>{currentMemory.place}</h1>
           <p className="memory-date">{currentMemory.date}</p>
-          <img className="memory-picture" src={memoryImageSrc(currentMemory.image)} alt="Memory Lane picture slot" />
+          <img
+            className="memory-picture"
+            data-testid={currentMemory.image ? "memory-photo" : "memory-placeholder"}
+            src={memoryImageSrc(currentMemory.image)}
+            alt={currentMemory.image ? `${currentMemory.place}, ${currentMemory.date}` : "Memory Lane picture slot"}
+          />
           <button className="primary" type="button" onClick={leaveQuestion}>
             Continue
           </button>
