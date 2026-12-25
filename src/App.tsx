@@ -190,6 +190,7 @@ export default function App() {
   const [lastRoll, setLastRoll] = useState<[number, number] | null>(null);
   const [dieSpots, setDieSpots] = useState(randomDieSpots);
   const [rolling, setRolling] = useState(false);
+  const [flying, setFlying] = useState(false);
   const [statusNote, setStatusNote] = useState<string | undefined>();
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
@@ -226,6 +227,7 @@ export default function App() {
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
+    setFlying(false);
     resetBankStory();
     setPhase("play");
   };
@@ -477,12 +479,15 @@ export default function App() {
       return;
     }
     setTurn({ kind: "busy" });
-    setStatusNote("Broken out");
+    setStatusNote("Helicopter rescue");
     setStoryJailDone(true);
     setBankTone("gold");
-    void moveToken(position, next).then(() => {
-      landOn(next, landings + 1, total);
-    });
+    setFlying(true);
+  };
+
+  const finishFlight = () => {
+    setFlying(false);
+    landOn(hawkesyardIndex, landings + 1, total);
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
@@ -743,7 +748,13 @@ export default function App() {
 
       {phase === "play" && (
         <main className="play-layout">
-          <Board position={position} lastRoll={lastRoll} rolling={rolling}>
+          <Board
+            position={position}
+            lastRoll={lastRoll}
+            rolling={rolling}
+            flightTo={flying ? hawkesyardIndex : null}
+            onFlightEnd={finishFlight}
+          >
             <div className="center-rest">
               <h2>MOM-OPOLY</h2>
               <div className="dice-row" aria-live="polite">

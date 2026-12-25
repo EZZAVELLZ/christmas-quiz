@@ -182,7 +182,7 @@ export const board: BoardSpace[] = [
   { name: "Cat Distribution Centre", shortName: "Cat Distribution Centre", kind: "property", questionId: 6, color: "#7ec8e3" },
   { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 7, color: "#7ec8e3" },
   { name: "Jail", shortName: "Jail", kind: "jail" },
-  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 4, color: "#c4519a" },
+  { name: "Warwick Castle", shortName: "Warwick Castle", kind: "property", questionId: 3, color: "#2f6fbf" },
   { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Mediterranean Cruise", shortName: "Mediterranean Cruise", kind: "property", questionId: 10, color: "#c4519a" },
@@ -210,7 +210,7 @@ export const board: BoardSpace[] = [
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Sunshine Kids Club", shortName: "Sunshine Kids Club", kind: "property", questionId: 2, color: "#2f6fbf" },
   { name: "Scouts", shortName: "Scouts", kind: "property", questionId: 4, color: "#2f6fbf" },
-  { name: "Warwick Castle", shortName: "Warwick Castle", kind: "property", questionId: 3, color: "#2f6fbf" },
+  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 4, color: "#c4519a" },
 ];
 
 export const jailIndex = board.findIndex((space) => space.kind === "jail");
