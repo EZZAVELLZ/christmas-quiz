@@ -65,6 +65,11 @@ export function Board({ position, lastRoll, rolling, statusNote, totalLabel, chi
             >
               {space.kind === "property" && <span className="space-bar" />}
               {space.kind === "start" && <span className="start-arrow" aria-hidden="true" />}
+              {space.kind === "jail" && (
+                <span className="jail-bars" aria-hidden="true">
+                  <i /><i /><i /><i />
+                </span>
+              )}
               <span className="space-name">{space.shortName}</span>
               {space.kind === "mystery" && <span className="space-prize">?</span>}
               {index === position && (
