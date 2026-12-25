@@ -42,6 +42,38 @@ function Die({ value, rolling, delay }: { value: number; rolling: boolean; delay
   );
 }
 
+function fitCentreTitle(root: HTMLElement) {
+  const centre = root.querySelector<HTMLElement>(".board-center");
+  const title = centre?.querySelector<HTMLElement>("h2");
+  if (!centre || !title) return;
+
+  const margin = 3;
+  title.style.width = "max-content";
+
+  const fits = () => {
+    const box = centre.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const word = range.getBoundingClientRect();
+    return (
+      word.left >= box.left + margin &&
+      word.top >= box.top + margin &&
+      word.right <= box.right - margin &&
+      word.bottom <= box.bottom - margin
+    );
+  };
+
+  let low = 16;
+  let high = Math.max(32, Math.hypot(centre.clientWidth, centre.clientHeight));
+  for (let step = 0; step < 20; step += 1) {
+    const mid = (low + high) / 2;
+    title.style.fontSize = `${mid}px`;
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  title.style.fontSize = `${low}px`;
+}
+
 function fitSpaceNames(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>(".space").forEach((space) => {
     const name = space.querySelector<HTMLElement>(".space-name");
@@ -89,7 +121,10 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
   useLayoutEffect(() => {
     const root = boardRef.current;
     if (!root) return;
-    const fit = () => fitSpaceNames(root);
+    const fit = () => {
+      fitSpaceNames(root);
+      fitCentreTitle(root);
+    };
     fit();
     void document.fonts?.ready.then(fit);
     const observer = new ResizeObserver(fit);
