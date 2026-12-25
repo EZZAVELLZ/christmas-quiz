@@ -188,6 +188,87 @@ p {
   font-size: clamp(1.8rem, 4vw, 2.4rem);
   color: #f0d24a;
   line-height: 1;
+  transition: color 0.25s ease;
+}
+
+.bank-panel.bank-red,
+.bank-panel.bank-green {
+  position: relative;
+  z-index: 45;
+}
+
+.bank-panel.bank-red {
+  border-color: #e23b3b;
+  background: #3a1418;
+}
+
+.bank-panel.bank-red strong {
+  color: #ff5a5a;
+}
+
+.bank-panel.bank-green {
+  border-color: #3dcc6a;
+  background: #12351f;
+}
+
+.bank-panel.bank-green strong {
+  color: #5dff8a;
+}
+
+.bank-panel.bank-fall strong {
+  animation: bank-fall 0.95s ease;
+}
+
+.bank-panel.bank-rise strong {
+  animation: bank-rise 0.95s ease;
+}
+
+@keyframes bank-fall {
+  from {
+    transform: translateY(-22px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(8px);
+    opacity: 1;
+  }
+}
+
+@keyframes bank-rise {
+  from {
+    transform: translateY(22px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.story-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(8, 18, 12, 0.68);
+}
+
+.story-popup-card {
+  width: min(560px, 100%);
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.story-popup-card h1 {
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.story-popup .kids {
+  justify-content: center;
+  margin: 16px 0 8px;
 }
 
 .kicker {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Board, Die } from "./Board";
 import {
   board,
@@ -24,12 +24,15 @@ type Turn =
   | { kind: "paris" }
   | { kind: "mystery" }
   | { kind: "jail" }
+  | { kind: "bail" }
   | { kind: "rescue" }
   | { kind: "rest"; spaceIndex: number };
 
 const PROGRESS_KEY = "christmas-board-progress-v4";
 const SESSION_KEY = "christmas-board-open";
 const MAX_LANDINGS = 12;
+const QUESTION_ROLLS = 10;
+const STORY_JAIL_ROLL = 11;
 const JAIL_FAIL_ROLLS: [number, number][] = [
   [1, 2],
   [2, 4],
@@ -170,6 +173,11 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>(() => (openedThisSession() ? "play" : "welcome"));
   const [position, setPosition] = useState(0);
   const [total, setTotal] = useState(0);
+  const [bankAmount, setBankAmount] = useState(0);
+  const [bankTone, setBankTone] = useState<"gold" | "red" | "green">("gold");
+  const [bankMotion, setBankMotion] = useState<"still" | "fall" | "rise">("still");
+  const [bailFull, setBailFull] = useState(0);
+  const [rescueReady, setRescueReady] = useState(false);
   const [landings, setLandings] = useState(0);
   const [rollCount, setRollCount] = useState(0);
   const [jailFails, setJailFails] = useState(0);
@@ -183,6 +191,19 @@ export default function App() {
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
+
+  useEffect(() => {
+    if (bankTone === "gold") setBankAmount(total);
+  }, [total, bankTone]);
+
+  const resetBankStory = () => {
+    setBankAmount(0);
+    setBankTone("gold");
+    setBankMotion("still");
+    setBailFull(0);
+    setRescueReady(false);
+  };
+
   const start = () => {
     markOpened();
     setPosition(0);
@@ -198,7 +219,19 @@ export default function App() {
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
+    resetBankStory();
     setPhase("play");
+  };
+
+  const animateBank = async (from: number, to: number, motion: "fall" | "rise") => {
+    setBankMotion(motion);
+    const frames = 18;
+    for (let frame = 1; frame <= frames; frame += 1) {
+      setBankAmount(Math.round((from + ((to - from) * frame) / frames) * 100) / 100);
+      await wait(55);
+    }
+    setBankAmount(to);
+    setBankMotion("still");
   };
 
   const showFinale = (nextPosition: number, nextTotal: number, nextLandings: number) => {
@@ -296,8 +329,10 @@ export default function App() {
       const nextFails = jailFails + 1;
       setJailFails(nextFails);
       if (nextFails >= 3) {
-        setTurn({ kind: "rescue" });
-        setStatusNote("Helicopter rescue");
+        setBailFull(total);
+        setRescueReady(false);
+        setTurn({ kind: "bail" });
+        setStatusNote("Spend 80% to leave");
         return;
       }
       setTurn({ kind: "jail" });
@@ -308,7 +343,11 @@ export default function App() {
     if (turn.kind !== "ready" && turn.kind !== "rest") return;
     setTurn({ kind: "busy" });
     const dice =
-      rollCount < 4 ? openingQuestionRoll(position) : rollCount === 4 ? openingMysteryRoll(position) : randomDice();
+      rollCount < QUESTION_ROLLS
+        ? openingQuestionRoll(position)
+        : rollCount === QUESTION_ROLLS
+          ? openingMysteryRoll(position)
+          : randomDice();
     await animateRoll(dice);
     setRollCount((count) => count + 1);
     setStatusNote(undefined);
@@ -361,12 +400,31 @@ export default function App() {
     setPosition(jailIndex);
     await wait(350);
     setJailFails(0);
-    setStoryJail(rollCount === 5);
+    setStoryJail(rollCount === STORY_JAIL_ROLL);
     setStatusNote("In jail");
     setTurn({ kind: "jail" });
   };
 
+  const payBail = async () => {
+    setTurn({ kind: "busy" });
+    const kept = Math.round(bailFull * 20) / 100;
+    setBankTone("red");
+    await animateBank(bailFull, kept, "fall");
+    setTotal(kept);
+    setBankAmount(kept);
+    await wait(900);
+    setRescueReady(false);
+    setTurn({ kind: "rescue" });
+    setStatusNote("Helicopter rescue");
+    setBankTone("green");
+    await animateBank(kept, bailFull, "rise");
+    setTotal(bailFull);
+    setBankAmount(bailFull);
+    setRescueReady(true);
+  };
+
   const leaveRescue = () => {
+    if (!rescueReady) return;
     const next = nextPropertyIndex(jailIndex);
     if (landings >= MAX_LANDINGS) {
       showFinale(next, total, landings);
@@ -374,6 +432,7 @@ export default function App() {
     }
     setStatusNote("Broken out");
     setStoryJailDone(true);
+    setBankTone("gold");
     landOn(next, landings + 1, total);
   };
 
@@ -384,8 +443,7 @@ export default function App() {
     turn.kind === "memory" ||
     turn.kind === "paris" ||
     turn.kind === "mystery" ||
-    turn.kind === "jail" ||
-    turn.kind === "rescue";
+    turn.kind === "jail";
 
   const eventPanel = (
     <>
@@ -490,24 +548,6 @@ export default function App() {
         </div>
       )}
 
-      {turn.kind === "rescue" && (
-        <>
-          <p className="kicker">Rescue</p>
-          <h1>Helicopter rescue</h1>
-          <p className="lead">{copy.rescueLead}</p>
-          <div className="kids">
-            {gift.children.map((child) => (
-              <div key={child} className="kid arrived">
-                <span aria-hidden="true">🚁</span>
-                <strong>{child}</strong>
-              </div>
-            ))}
-          </div>
-          <button className="primary" type="button" data-testid="kids-rescue" onClick={leaveRescue}>
-            Continue
-          </button>
-        </>
-      )}
     </>
   );
 
@@ -557,9 +597,13 @@ export default function App() {
             </div>
           </Board>
           <div className="side-stack">
-            <aside className="bank-panel" data-testid="money-bank" aria-live="polite">
+            <aside
+              className={`bank-panel bank-${bankTone}${bankMotion === "still" ? "" : ` bank-${bankMotion}`}`}
+              data-testid="money-bank"
+              aria-live="polite"
+            >
               <p>Money in the bank</p>
-              <strong>{money(total)}</strong>
+              <strong data-testid="money-amount">{money(bankAmount)}</strong>
             </aside>
             {showPanel ? (
               <section className="card event-panel" data-testid="side-question">
@@ -568,6 +612,46 @@ export default function App() {
             ) : null}
           </div>
         </main>
+      )}
+
+      {phase === "play" && turn.kind === "bail" && (
+        <div className="story-popup" data-testid="bail-popup" role="dialog" aria-modal="true" aria-labelledby="bail-title">
+          <section className="card story-popup-card">
+            <p className="kicker">Jail</p>
+            <h1 id="bail-title">You need to spend 80% of your money to leave</h1>
+            <p className="lead">Three rolls, and still no double. The only way out is to pay 80% of the money in the bank.</p>
+            <button className="primary" type="button" data-testid="pay-bail" onClick={() => void payBail()}>
+              Spend 80%
+            </button>
+          </section>
+        </div>
+      )}
+
+      {phase === "play" && turn.kind === "rescue" && (
+        <div className="story-popup" data-testid="rescue-popup" role="dialog" aria-modal="true" aria-labelledby="rescue-title">
+          <section className="card story-popup-card">
+            <p className="kicker">Rescue</p>
+            <h1 id="rescue-title">Helicopter rescue</h1>
+            <p className="lead">{copy.rescueLead}</p>
+            <div className="kids">
+              {gift.children.map((child) => (
+                <div key={child} className="kid arrived">
+                  <span aria-hidden="true">🚁</span>
+                  <strong>{child}</strong>
+                </div>
+              ))}
+            </div>
+            <button
+              className="primary"
+              type="button"
+              data-testid="kids-rescue"
+              onClick={leaveRescue}
+              disabled={!rescueReady}
+            >
+              Continue
+            </button>
+          </section>
+        </div>
       )}
 
       {phase === "finale" && (
@@ -591,6 +675,7 @@ export default function App() {
                 setPosition(0);
                 setTotal(0);
                 setLandings(0);
+                resetBankStory();
               }}
             >
               Play again
