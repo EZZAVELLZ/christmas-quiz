@@ -1,6 +1,39 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { board } from "./data/quiz";
 
+export const TOKEN_HOP_MS = 280;
+const MAX_STEP_HOPS = 12;
+
+export function hopCount(from: number, to: number) {
+  const dist = (to - from + board.length) % board.length;
+  if (dist === 0) return 0;
+  return dist <= MAX_STEP_HOPS ? dist : 1;
+}
+
+type Spot = { left: number; top: number };
+
+function tokenRest(boardEl: HTMLElement, spaceIndex: number, token: HTMLElement): Spot | null {
+  const space = boardEl.querySelectorAll<HTMLElement>(".space")[spaceIndex];
+  if (!space) return null;
+  const boardBox = boardEl.getBoundingClientRect();
+  const boardStyle = getComputedStyle(boardEl);
+  const originLeft = boardBox.left + Number.parseFloat(boardStyle.borderLeftWidth);
+  const originTop = boardBox.top + Number.parseFloat(boardStyle.borderTopWidth);
+  const spaceBox = space.getBoundingClientRect();
+  const width = token.offsetWidth || token.getBoundingClientRect().width;
+  const height = token.offsetHeight || token.getBoundingClientRect().height;
+  return {
+    left: spaceBox.right - originLeft - width - 1,
+    top: spaceBox.bottom - originTop - height - 1,
+  };
+}
+
+function placeToken(token: HTMLElement, left: number, top: number, lift = 0, stretch = 1) {
+  token.style.left = `${left}px`;
+  token.style.top = `${top - lift}px`;
+  token.style.transform = stretch === 1 ? "" : `scale(${stretch})`;
+}
+
 type BoardProps = {
   position: number;
   lastRoll: [number, number] | null;
@@ -117,6 +150,9 @@ function fitSpaceNames(root: HTMLElement) {
 export function Board({ position, lastRoll, rolling, children }: BoardProps) {
   const here = board[position];
   const boardRef = useRef<HTMLDivElement | null>(null);
+  const tokenRef = useRef<HTMLImageElement | null>(null);
+  const shownRef = useRef(position);
+  const hopGen = useRef(0);
 
   useLayoutEffect(() => {
     const root = boardRef.current;
@@ -133,6 +169,98 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", fit);
+    };
+  }, [position]);
+
+  useLayoutEffect(() => {
+    const root = boardRef.current;
+    const token = tokenRef.current;
+    if (!root || !token) return;
+
+    const rest = (index: number) => {
+      const spot = tokenRest(root, index, token);
+      if (spot) placeToken(token, spot.left, spot.top);
+      delete token.dataset.hopping;
+    };
+
+    const hopTo = (from: number, to: number, gen: number) =>
+      new Promise<void>((resolve) => {
+        const start = tokenRest(root, from, token);
+        const end = tokenRest(root, to, token);
+        if (!start || !end) {
+          resolve();
+          return;
+        }
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          placeToken(token, end.left, end.top);
+          resolve();
+          return;
+        }
+        const hopHeight = Math.max(18, token.offsetHeight * 0.72);
+        const started = performance.now();
+        token.dataset.hopping = "true";
+        const frame = (now: number) => {
+          if (hopGen.current !== gen) {
+            resolve();
+            return;
+          }
+          const t = Math.min(1, (now - started) / TOKEN_HOP_MS);
+          const lift = hopHeight * 4 * t * (1 - t);
+          const left = start.left + (end.left - start.left) * t;
+          const top = start.top + (end.top - start.top) * t;
+          placeToken(token, left, top, lift, 1 + 0.1 * Math.sin(Math.PI * t));
+          if (t < 1) requestAnimationFrame(frame);
+          else {
+            placeToken(token, end.left, end.top);
+            resolve();
+          }
+        };
+        requestAnimationFrame(frame);
+      });
+
+    const gen = ++hopGen.current;
+    const from = shownRef.current;
+    const to = position;
+
+    const run = async () => {
+      if (!token.complete || token.naturalWidth === 0) {
+        await new Promise<void>((resolve) => {
+          token.addEventListener("load", () => resolve(), { once: true });
+          token.addEventListener("error", () => resolve(), { once: true });
+        });
+      }
+      if (hopGen.current !== gen) return;
+      const hops = hopCount(from, to);
+      if (hops === 0) {
+        shownRef.current = to;
+        rest(to);
+        return;
+      }
+      let cursor = from;
+      for (let hop = 1; hop <= hops; hop += 1) {
+        const dist = (to - from + board.length) % board.length;
+        const next = hops === 1 && dist > MAX_STEP_HOPS ? to : (from + hop) % board.length;
+        await hopTo(cursor, next, gen);
+        if (hopGen.current !== gen) return;
+        cursor = next;
+        shownRef.current = cursor;
+      }
+      rest(to);
+    };
+
+    void run();
+
+    const onResize = () => {
+      if (token.dataset.hopping === "true") return;
+      rest(shownRef.current);
+    };
+    const observer = new ResizeObserver(onResize);
+    observer.observe(root);
+    window.addEventListener("resize", onResize);
+    return () => {
+      hopGen.current += 1;
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
     };
   }, [position]);
 
@@ -176,18 +304,17 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
               <span className="space-name">{space.shortName}</span>
               {space.kind === "mystery" && <span className="space-prize">?</span>}
               {space.kind === "memory" && <span className="space-memory" aria-hidden="true" />}
-              {index === position && (
-                <img
-                  className="token"
-                  src={`${import.meta.env.BASE_URL}player-marker.png`}
-                  alt=""
-                  title="Mum"
-                  aria-hidden="true"
-                />
-              )}
             </div>
           );
         })}
+        <img
+          ref={tokenRef}
+          className="token"
+          src={`${import.meta.env.BASE_URL}player-marker.png`}
+          alt=""
+          title="Mum"
+          aria-hidden="true"
+        />
         <div className="board-center">
           {children ?? (
             <>
