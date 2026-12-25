@@ -11,7 +11,7 @@ import {
   money,
   nextPropertyIndex,
   prizeForStop,
-  questionById,
+  stopForPlace,
   surpriseQuestion,
 } from "./data/quiz";
 
@@ -83,7 +83,7 @@ function diceForTotal(total: number): [number, number] {
 
 function isQuestionPlace(index: number) {
   const space = board[index];
-  return space?.kind === "property" && Boolean(space.name) && Boolean(space.questionId);
+  return space?.kind === "property" && Boolean(space.name);
 }
 
 function openingQuestionRoll(from: number): [number, number] {
@@ -192,6 +192,8 @@ export default function App() {
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [matches, setMatches] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (bankTone === "gold") setBankAmount(total);
@@ -217,6 +219,8 @@ export default function App() {
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
+    setTypedAnswer("");
+    setMatches({});
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
@@ -249,6 +253,8 @@ export default function App() {
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
+    setTypedAnswer("");
+    setMatches({});
 
     if (!space) {
       showFinale(spaceIndex, nextTotal, nextLandings);
@@ -287,7 +293,7 @@ export default function App() {
       return;
     }
 
-    if (space.kind === "property" && space.questionId) {
+    if (space.kind === "property" && space.name) {
       setTurn({ kind: "question", spaceIndex });
       return;
     }
@@ -364,29 +370,39 @@ export default function App() {
     landOn(cursor, landings + 1, total);
   };
 
+  const currentStop =
+    turn.kind === "question" ? stopForPlace(board[turn.spaceIndex]?.name ?? "", board[turn.spaceIndex]?.questionId) : null;
   const currentQuestion =
-    turn.kind === "question"
-      ? questionById(board[turn.spaceIndex]?.questionId ?? 0)
-      : turn.kind === "surprise"
-        ? surpriseQuestion
+    turn.kind === "surprise"
+      ? surpriseQuestion
+      : currentStop?.kind === "choice"
+        ? currentStop
         : null;
   const currentMemory = turn.kind === "memory" ? memoryStopAt(turn.spaceIndex) : null;
   const currentPrize =
-    turn.kind === "surprise" ? (currentQuestion?.prize ?? 0) : turn.kind === "question" ? prizeForStop(landings) : 0;
+    turn.kind === "surprise" ? surpriseQuestion.prize : turn.kind === "question" ? prizeForStop(landings) : 0;
 
   const choose = (choice: string) => {
     if (!currentQuestion || status === "right") return;
     setPicked(choice);
     if (choice === currentQuestion.answer) {
-      setStatus("right");
-      if (!awardedThisTurn) {
-        const nextTotal = total + currentPrize;
-        setTotal(nextTotal);
-        setAwardedThisTurn(true);
-      }
+      awardStop();
     } else {
       setStatus("wrong");
     }
+  };
+
+  const submitText = () => {
+    if (currentStop?.kind !== "text" || status === "right") return;
+    if (typedAnswer.trim().toLowerCase() === currentStop.answer.toLowerCase()) awardStop();
+    else setStatus("wrong");
+  };
+
+  const submitMatch = () => {
+    if (currentStop?.kind !== "match" || status === "right") return;
+    const complete = currentStop.pairs.every((pair) => matches[pair.person] === pair.item);
+    if (complete) awardStop();
+    else setStatus("wrong");
   };
 
   const leaveQuestion = () => {
@@ -398,6 +414,17 @@ export default function App() {
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
+    setTypedAnswer("");
+    setMatches({});
+  };
+
+  const awardStop = () => {
+    if (status === "right") return;
+    setStatus("right");
+    if (!awardedThisTurn) {
+      setTotal(total + currentPrize);
+      setAwardedThisTurn(true);
+    }
   };
 
   const sendToJail = async () => {
@@ -452,10 +479,10 @@ export default function App() {
 
   const eventPanel = (
     <>
-      {(turn.kind === "question" || turn.kind === "surprise") && currentQuestion && (
+      {turn.kind === "surprise" && currentQuestion && "child" in currentQuestion && (
         <>
-          <p className="progress">{turn.kind === "surprise" ? "Surprise question" : board[turn.spaceIndex]?.name}</p>
-          <p className="kicker">{turn.kind === "surprise" ? "Later jail visit" : `About ${currentQuestion.child}`}</p>
+          <p className="progress">Surprise question</p>
+          <p className="kicker">Later jail visit</p>
           <h1>{currentQuestion.prompt}</h1>
           <p className="amount-banner">Worth {money(currentPrize)}</p>
           <div className="choices">
@@ -487,6 +514,122 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setPicked(null);
+                    setTypedAnswer("");
+                    setMatches({});
+                    setStatus("ask");
+                  }}
+                >
+                  Try again
+                </button>
+                <button className="secondary" type="button" onClick={leaveQuestion}>
+                  Keep going
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {turn.kind === "question" && currentStop && (
+        <>
+          <p className="progress">{board[turn.spaceIndex]?.name}</p>
+          <h1>{currentStop.prompt}</h1>
+          <p className="amount-banner">Worth {money(currentPrize)}</p>
+
+          {currentStop.kind === "choice" && (
+            <div className="choices">
+              {currentStop.choices.map((choice) => {
+                let extra = "";
+                if (picked === choice && status === "right") extra = " correct";
+                if (picked === choice && status === "wrong") extra = " wrong";
+                return (
+                  <button key={choice} className={`choice${extra}`} type="button" onClick={() => choose(choice)}>
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {currentStop.kind === "text" && status !== "right" && (
+            <form
+              className="answer-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitText();
+              }}
+            >
+              <input
+                data-testid="text-answer"
+                value={typedAnswer}
+                onChange={(event) => setTypedAnswer(event.target.value)}
+                aria-label="Your answer"
+              />
+              <button className="primary" type="submit">
+                Check
+              </button>
+            </form>
+          )}
+
+          {currentStop.kind === "match" && status !== "right" && (
+            <div className="match-list">
+              {currentStop.pairs.map((pair) => (
+                <label key={pair.person} className="match-row">
+                  <span>{pair.person}</span>
+                  <select
+                    data-testid={`match-${pair.person}`}
+                    value={matches[pair.person] ?? ""}
+                    onChange={(event) => setMatches((current) => ({ ...current, [pair.person]: event.target.value }))}
+                  >
+                    <option value="">Choose an item</option>
+                    {currentStop.pairs.map((option) => (
+                      <option key={option.item} value={option.item}>
+                        {option.item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <button className="primary" type="button" onClick={submitMatch}>
+                Check matches
+              </button>
+            </div>
+          )}
+
+          {currentStop.kind === "perform" && status !== "right" && (
+            <button className="primary" type="button" data-testid="confirm-sign" onClick={awardStop}>
+              I did the hand sign
+            </button>
+          )}
+
+          {currentStop.kind === "fact" && status !== "right" && (
+            <button className="primary" type="button" data-testid="fact-continue" onClick={awardStop}>
+              Continue
+            </button>
+          )}
+
+          {status === "right" && (
+            <>
+              <p className="feedback good">
+                {currentStop.kind === "fact" ? `${money(currentPrize)} added.` : `Yes! ${money(currentPrize)} added.`}
+              </p>
+              {currentStop.kind === "choice" && currentStop.thanks && <p className="feedback good">{currentStop.thanks}</p>}
+              <button className="primary" type="button" onClick={leaveQuestion}>
+                Continue
+              </button>
+            </>
+          )}
+          {status === "wrong" && (
+            <>
+              <p className="feedback kind">Not quite. Try again, or keep going.</p>
+              <div className="row-actions">
+                <button
+                  className="primary"
+                  type="button"
+                  onClick={() => {
+                    setPicked(null);
+                    setTypedAnswer("");
+                    setMatches({});
                     setStatus("ask");
                   }}
                 >
@@ -569,7 +712,7 @@ export default function App() {
             <p className="kicker">A gift from {gift.fromWhom}</p>
             <h1>Merry Christmas, {gift.forWhom}</h1>
             <p className="lead">{copy.welcomeLead}</p>
-            <p className="lead">Questions, amounts, and board names are placeholders for now, ready for the real family facts.</p>
+            <p className="lead">Some places still ask a placeholder question, ready for the rest of the family facts.</p>
             <button className="primary" type="button" onClick={() => start()}>
               Open your gift
             </button>

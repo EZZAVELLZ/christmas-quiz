@@ -1,13 +1,14 @@
 # Christmas Board
 
-A Christmas gift for Mum. She rolls two dice around a festive board, answers placeholder questions about her four children beside the board, and collects a running prize total shown as Money in the bank. The trip lasts at most 12 landings.
+A Christmas gift for Mum. She rolls two dice around a festive board, answers family questions beside the board, and collects a running prize total shown as Money in the bank. The trip lasts at most 12 landings.
 
 ## Edit questions, money, and spaces
 
 All questions, answers, prizes, board names, and jail copy live in [`src/data/quiz.ts`](src/data/quiz.ts).
 
-- Replace the placeholder prompts and answers with real family facts.
-- Keep 12 questions. Property spaces reuse those questions around the denser board.
+- Place questions live in `stopForPlace`. Places without a finished question still use the placeholder prompts.
+- Newquay is the board spelling. Kingsbury girls school asks for Roberta. Penns Lane asks for Tina Turner as a typed answer, and capital letters do not matter. Tamworth asks which country the exchange student swap was in, and the answer is France.
+- Throwback photos are not on the board yet.
 - Sunshine Kids Club, Scouts, 50p stall, Cat Distribution Centre, Alton Towers, Warwick Castle, and Mediterranean Cruise are question places. Mediterranean Cruise shows a boat. Alton Towers is the bottom-right corner. St Dominics and Haven are not on the board. Each remaining place appears once.
 - A correct answer pays the prize for that question stop in `stopPrizes`. The ten question stops before jail pay £50 each, and the question after the helicopter rescue pays £51. Those eleven stops sum to £551. The story path does not land on Memory Lane or Disneyland Paris before the finale. Memory Lane and the surprise question pay £0. Disneyland Paris pays £50 if it is landed on outside that story path.
 - Children are currently named `Child 1`, `Child 2`, `Child 3`, and `Ezra`.
