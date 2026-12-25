@@ -378,6 +378,12 @@ const realStops: Record<string, PlaceStop> = {
     prompt: "What was your costume for Halloween at Penns Lane?",
     answer: "Tina Turner",
   },
+  Albufiera: {
+    kind: "choice",
+    prompt: "What did we witness during our Christmas trip to Albufeira?",
+    choices: ["car crash", "christmas carolling", "fireworks"],
+    answer: "car crash",
+  },
 };
 
 export function stopForPlace(name: string, questionId?: number): PlaceStop {
