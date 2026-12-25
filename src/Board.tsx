@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { board } from "./data/quiz";
 
 type BoardProps = {
@@ -44,12 +44,73 @@ function Die({ value, rolling }: { value: number; rolling: boolean }) {
   );
 }
 
+function fitSpaceNames(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>(".space").forEach((space) => {
+    const name = space.querySelector<HTMLElement>(".space-name");
+    if (!name) return;
+    name.style.fontSize = "";
+    name.style.overflowWrap = "normal";
+    name.style.wordBreak = "normal";
+
+    const overflows = () => {
+      const spaceBox = space.getBoundingClientRect();
+      const nameBox = name.getBoundingClientRect();
+      const bars = space.querySelector(".jail-bars, .start-arrow");
+      const barsBox = bars?.getBoundingClientRect();
+      const topLimit = barsBox ? barsBox.bottom + 1 : spaceBox.top + 2;
+      return (
+        nameBox.left < spaceBox.left + 1 ||
+        nameBox.right > spaceBox.right - 1 ||
+        nameBox.top < topLimit ||
+        nameBox.bottom > spaceBox.bottom - 2 ||
+        name.scrollWidth > name.clientWidth + 1
+      );
+    };
+
+    let size = 11;
+    name.style.fontSize = `${size}px`;
+    while (size > 6 && overflows()) {
+      size -= 0.4;
+      name.style.fontSize = `${size}px`;
+    }
+    if (overflows()) {
+      name.style.overflowWrap = "anywhere";
+      name.style.wordBreak = "break-word";
+      while (size > 5 && overflows()) {
+        size -= 0.4;
+        name.style.fontSize = `${size}px`;
+      }
+    }
+  });
+}
+
 export function Board({ position, lastRoll, rolling, statusNote, totalLabel, children }: BoardProps) {
   const here = board[position];
+  const boardRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const root = boardRef.current;
+    if (!root) return;
+    const fit = () => fitSpaceNames(root);
+    fit();
+    void document.fonts?.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(root);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
 
   return (
     <div className="board-wrap">
-      <div className="board" role="img" aria-label={`MOM-OPOLY board. Mum is on ${here?.name ?? "the board"}.`}>
+      <div
+        ref={boardRef}
+        className="board"
+        role="img"
+        aria-label={`MOM-OPOLY board. Mum is on ${here?.name ?? "the board"}.`}
+      >
         {board.map((space, index) => {
           const place = cellPlacement(index);
           return (

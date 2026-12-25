@@ -366,7 +366,7 @@ p {
 }
 
 .side-left.kind-property {
-  padding-right: 30%;
+  padding-right: 24%;
 }
 
 .side-right .space-bar {
@@ -377,7 +377,7 @@ p {
 }
 
 .side-right.kind-property {
-  padding-left: 30%;
+  padding-left: 24%;
 }
 
 .side-top .space-bar {
@@ -388,7 +388,7 @@ p {
 }
 
 .side-top.kind-property {
-  padding-bottom: 30%;
+  padding-bottom: 24%;
 }
 
 .side-bottom .space-bar {
@@ -399,7 +399,7 @@ p {
 }
 
 .side-bottom.kind-property {
-  padding-top: 30%;
+  padding-top: 24%;
 }
 
 .space-name,
@@ -414,8 +414,11 @@ p {
 }
 
 .space-name {
-  font-size: clamp(0.34rem, 0.95vw, 0.56rem);
+  width: 100%;
+  font-size: 11px;
   white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
   hyphens: manual;
 }
 
@@ -694,7 +697,7 @@ p {
 
 @media (max-width: 560px) {
   .space-name {
-    font-size: 0.32rem;
+    font-size: 7px;
   }
 
   .kind-mystery .space-prize {
