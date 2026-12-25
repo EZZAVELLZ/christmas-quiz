@@ -30,13 +30,6 @@ type Turn =
 const PROGRESS_KEY = "christmas-board-progress-v4";
 const SESSION_KEY = "christmas-board-open";
 const MAX_LANDINGS = 12;
-const OPENING_ROLLS: [number, number][] = [
-  [2, 3],
-  [1, 4],
-  [2, 3],
-  [3, 2],
-  [1, 2],
-];
 const JAIL_FAIL_ROLLS: [number, number][] = [
   [1, 2],
   [2, 4],
@@ -73,6 +66,37 @@ function rollDie() {
 
 function randomDice(): [number, number] {
   return [rollDie(), rollDie()];
+}
+
+function diceForTotal(total: number): [number, number] {
+  const pairs: [number, number][] = [];
+  for (let first = 1; first <= 6; first += 1) {
+    const second = total - first;
+    if (second >= 1 && second <= 6) pairs.push([first, second]);
+  }
+  return pairs[Math.floor(Math.random() * pairs.length)] ?? [1, 1];
+}
+
+function isQuestionPlace(index: number) {
+  const space = board[index];
+  return space?.kind === "property" && Boolean(space.name) && Boolean(space.questionId);
+}
+
+function openingQuestionRoll(from: number): [number, number] {
+  const options: [number, number][] = [];
+  for (let first = 1; first <= 6; first += 1) {
+    for (let second = 1; second <= 6; second += 1) {
+      if (isQuestionPlace((from + first + second) % board.length)) options.push([first, second]);
+    }
+  }
+  return options[Math.floor(Math.random() * options.length)] ?? randomDice();
+}
+
+function openingMysteryRoll(from: number): [number, number] {
+  for (let steps = 2; steps <= 12; steps += 1) {
+    if (board[(from + steps) % board.length]?.kind === "mystery") return diceForTotal(steps);
+  }
+  return randomDice();
 }
 
 function randomDieSpots(): [{ x: number; y: number }, { x: number; y: number }] {
@@ -283,8 +307,8 @@ export default function App() {
 
     if (turn.kind !== "ready" && turn.kind !== "rest") return;
     setTurn({ kind: "busy" });
-    const scripted = rollCount < OPENING_ROLLS.length ? OPENING_ROLLS[rollCount] : null;
-    const dice = scripted ?? randomDice();
+    const dice =
+      rollCount < 4 ? openingQuestionRoll(position) : rollCount === 4 ? openingMysteryRoll(position) : randomDice();
     await animateRoll(dice);
     setRollCount((count) => count + 1);
     setStatusNote(undefined);
