@@ -42,6 +42,7 @@ export type PlaceStop =
       choices: { label: string; correct: boolean; note?: string }[];
     }
   | { kind: "perform"; prompt: string }
+  | { kind: "spoken"; prompt: string }
   | { kind: "fact"; prompt: string }
   | { kind: "photo"; prompt: string; image: string; alt: string }
   | { kind: "gift"; prompt: string; prize: number };
@@ -151,6 +152,8 @@ export const stopPrizes = [8.2, 15.65, 13.4, 24.15, 11.8, 19.55, 16.3, 27.1, 21.
 export const finaleTotal = 551;
 export const eveshamPrize = 25;
 export const jailBankTarget = Math.round(stopPrizes.reduce((sum, prize) => sum + prize, 0) * 100) / 100;
+export const preHawkesyardTarget = 350;
+export const laterPrizes = [3.2, 4.15, 2.8, 5.05, 3.6, 4.45, 2.95, 5.3, 3.75, 4.9, 2.55, 5.15] as const;
 
 export function prizeForStop(landing: number) {
   if (landing >= 1 && landing <= 10) return stopPrizes[landing - 1] ?? 0;
@@ -158,12 +161,27 @@ export function prizeForStop(landing: number) {
   return 0;
 }
 
-/** Evesham pays £25. The tenth opening stop then tops the bank up to the usual jail total. */
-export function openingPrize(landing: number, place: string, paidSoFar: number) {
+export function placesLeftAfter(visited: string[], current: string) {
+  return board.filter(
+    (space) =>
+      (space.kind === "property" || space.kind === "rest") &&
+      space.name &&
+      space.name !== "Hawkesyard road" &&
+      space.name !== current &&
+      !visited.includes(space.name),
+  ).length;
+}
+
+/** Evesham pays £25. The tenth opening stop tops the bank up to the jail total. The last place before Hawkesyard tops the bank up to £350. */
+export function openingPrize(landing: number, place: string, paidSoFar: number, placesLeft = 1) {
+  if (placesLeft === 0 && landing > 10) return Math.max(0, Math.round((preHawkesyardTarget - paidSoFar) * 100) / 100);
   if (place === "Evesham") return eveshamPrize;
-  if (landing < 1 || landing > 10) return 0;
-  if (landing === 10) return Math.round((jailBankTarget - paidSoFar) * 100) / 100;
-  return stopPrizes[landing - 1] ?? 0;
+  if (landing >= 1 && landing <= 10) {
+    if (landing === 10) return Math.round((jailBankTarget - paidSoFar) * 100) / 100;
+    return stopPrizes[landing - 1] ?? 0;
+  }
+  if (landing > 10) return laterPrizes[(landing - 11) % laterPrizes.length] ?? 0;
+  return 0;
 }
 
 export const hawkesyardMessage =
@@ -479,9 +497,18 @@ const realStops: Record<string, PlaceStop> = {
   "Alton Towers": {
     kind: "choice",
     prompt: "What is Nathaniel's favourite ride?",
-    choices: ["Placeholder 1", "Placeholder 2", "Placeholder 3", "Placeholder 4"],
-    answer: "",
-    answersPending: true,
+    choices: ["Wickerman", "Storm Force 10", "Th13teen", "Battle Galleons"],
+    answer: "Wickerman",
+  },
+  Scouts: {
+    kind: "choice",
+    prompt: "What type of knot did Nathaniel learn and get a badge for at Scouts?",
+    choices: ["bow knot", "tie knot", "reef knot", "I think knot"],
+    answer: "reef knot",
+  },
+  Cyprus: {
+    kind: "spoken",
+    prompt: "What was our favourite drink in Cyprus?",
   },
   "Penns Lane Primary School": {
     kind: "choice",

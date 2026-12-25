@@ -15,6 +15,8 @@ import {
   mysteryQuestions,
   nextPropertyIndex,
   openingPrize,
+  placesLeftAfter,
+  preHawkesyardTarget,
   stopForPlace,
 } from "./data/quiz";
 
@@ -267,6 +269,7 @@ export default function App() {
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [stopPrize, setStopPrize] = useState(0);
+  const [parisPrize, setParisPrize] = useState(0);
 
   useEffect(() => {
     if (bankTone === "gold") setBankAmount(total);
@@ -329,12 +332,17 @@ export default function App() {
   };
 
   const beginHome = async (nextLandings: number, fromTotal: number) => {
+    const startTotal = fromTotal < preHawkesyardTarget ? preHawkesyardTarget : fromTotal;
+    if (startTotal !== fromTotal) {
+      setTotal(startTotal);
+      setBankAmount(startTotal);
+    }
     setTurn({ kind: "home" });
     setBankTone("green");
     setBankMotion("count");
     const frames = 32;
     for (let frame = 1; frame <= frames; frame += 1) {
-      setBankAmount(Math.round((fromTotal + ((finaleTotal - fromTotal) * frame) / frames) * 100) / 100);
+      setBankAmount(Math.round((startTotal + ((finaleTotal - startTotal) * frame) / frames) * 100) / 100);
       await wait(80);
     }
     setBankAmount(finaleTotal);
@@ -389,15 +397,20 @@ export default function App() {
 
     if (space.name === "Disneyland Paris") {
       markVisited(space.name);
-      const awarded = nextTotal + disneylandParis.prize;
-      setTotal(awarded);
+      const left = placesLeftAfter(visitedPlaces, space.name);
+      const prize =
+        left === 0 && nextLandings > 10
+          ? Math.max(0, Math.round((preHawkesyardTarget - nextTotal) * 100) / 100)
+          : disneylandParis.prize;
+      setParisPrize(prize);
+      setTotal(nextTotal + prize);
       setTurn({ kind: "paris" });
       return;
     }
 
     if (space.kind === "property" && space.name) {
       markVisited(space.name);
-      setStopPrize(openingPrize(nextLandings, space.name, nextTotal));
+      setStopPrize(openingPrize(nextLandings, space.name, nextTotal, placesLeftAfter(visitedPlaces, space.name)));
       setTurn({ kind: "question", spaceIndex });
       return;
     }
@@ -845,6 +858,12 @@ export default function App() {
             </button>
           )}
 
+          {currentStop.kind === "spoken" && status !== "right" && (
+            <button className="primary" type="button" data-testid="got-it-right" onClick={awardStop}>
+              I got it right
+            </button>
+          )}
+
           {currentStop.kind === "fact" && status !== "right" && (
             <button className="primary" type="button" data-testid="fact-continue" onClick={awardStop}>
               Continue
@@ -942,7 +961,7 @@ export default function App() {
               />
             ))}
           </div>
-          <p className="feedback good">{money(disneylandParis.prize)} added.</p>
+          <p className="feedback good">{money(parisPrize)} added.</p>
           <button className="primary" type="button" onClick={leaveQuestion}>
             Continue
           </button>
@@ -984,7 +1003,7 @@ export default function App() {
             <p className="kicker">A gift from {gift.fromWhom}</p>
             <h1>Merry Christmas, {gift.forWhom}</h1>
             <p className="lead">{copy.welcomeLead}</p>
-            <p className="lead">Alton Towers still has placeholder answers, ready for Ezra to finish that question. Yenton Primary School still needs Nathaniel's photo.</p>
+            <p className="lead">Brownies still asks a placeholder question. Yenton Primary School still needs Nathaniel's photo.</p>
             <button className="primary" type="button" onClick={() => start()}>
               Open your gift
             </button>
