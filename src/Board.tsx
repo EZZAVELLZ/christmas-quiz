@@ -3,7 +3,7 @@ import { board } from "./data/quiz";
 
 type BoardProps = {
   position: number;
-  lastRoll: number | null;
+  lastRoll: [number, number] | null;
   rolling: boolean;
   statusNote?: string;
   totalLabel: string;
@@ -25,9 +25,9 @@ function cellPlacement(index: number): { gridColumn: number; gridRow: number; si
   return { gridColumn: SIDE * 4 - 3 - index, gridRow: SIDE, side: "bottom" };
 }
 
-function Die({ value, rolling }: { value: number; rolling: boolean }) {
+function Die({ value, rolling, delay }: { value: number; rolling: boolean; delay?: boolean }) {
   return (
-    <div className={`die${rolling ? " rolling" : ""}`} aria-hidden="true">
+    <div className={`die${rolling ? " rolling" : ""}${delay ? " delay" : ""}`} aria-hidden="true">
       {Array.from({ length: 9 }, (_, i) => {
         const pipOn = [
           [],
@@ -148,10 +148,11 @@ export function Board({ position, lastRoll, rolling, statusNote, totalLabel, chi
               <h2>MOM-OPOLY</h2>
               <p className="center-total">{totalLabel}</p>
               <div className="dice-row" aria-live="polite">
-                <Die value={lastRoll ?? 1} rolling={rolling} />
+                <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
+                <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
               </div>
               <p className="center-here">
-                {statusNote ?? (lastRoll ? `Rolled ${lastRoll}` : "Ready to roll")}
+                {statusNote ?? (lastRoll ? `Rolled ${lastRoll[0] + lastRoll[1]}` : "Ready to roll")}
                 <span>Now on {here?.name}</span>
               </p>
             </>

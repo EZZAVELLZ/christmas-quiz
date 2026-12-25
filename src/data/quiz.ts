@@ -189,15 +189,17 @@ export const jailIndex = board.findIndex((space) => space.kind === "jail");
 
 export const copy = {
   welcomeLead:
-    "Roll the dice, travel the Christmas board, and answer a question on each property. Right answers add money. Mystery parcels send you to jail, and your four children will break you out.",
+    "Roll two dice, travel the Christmas board, and answer a question on each property. Right answers add money. A mystery gift can send you to jail.",
   mysteryTitle: "Mystery prize!",
   mysteryLead: "You unwrap the parcel… and it is a one-way ticket to jail.",
   jailTitle: "You're in jail",
-  jailLead: "Don't worry. Your four children are on the way to break you out.",
-  rescueLead: "The children pick the lock, share a hug, and send you on to the next property.",
+  jailLead: "You need to roll a double to get out.",
+  jailFailLead: "Not a double. You stay in jail.",
+  rescueLead:
+    "Her 4 kids have broken her out of jail and taken her away in a helicopter: Child 1, Child 2, Child 3, and Ezra.",
   restLead: "A quiet Christmas stop. Catch your breath, then roll again.",
   jailVisitLead: "Just visiting. Nobody is keeping you here, so you can roll again.",
-  finishLead: "You made it all the way round the Christmas board.",
+  finishLead: "That is the end of this Christmas trip around the board.",
 };
 
 export function money(amount: number): string {

@@ -523,7 +523,7 @@ p {
   color: #1c3d2c;
   text-align: center;
   border: 1px solid #1c1c1c;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .center-rest,
@@ -538,9 +538,71 @@ p {
 
 .center-event {
   justify-content: flex-start;
-  overflow: auto;
-  padding: 8px 8px 12px;
+  overflow: hidden;
+  padding: 6px 8px 8px;
   text-align: left;
+}
+
+.center-event h1,
+.event-panel h1,
+.jail-note h1 {
+  font-size: clamp(0.92rem, 1.8vw, 1.15rem);
+  margin-bottom: 0.25em;
+}
+
+.center-event .lead,
+.event-panel .lead,
+.jail-note .lead,
+.center-event .progress,
+.event-panel .progress {
+  font-size: 0.82rem;
+  margin-bottom: 0.35em;
+}
+
+.center-event .amount-banner,
+.event-panel .amount-banner {
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: 0.88rem;
+}
+
+.center-event .choices,
+.event-panel .choices {
+  gap: 6px;
+}
+
+.center-event .choice,
+.event-panel .choice,
+.center-event .primary,
+.event-panel .primary,
+.center-event .secondary,
+.event-panel .secondary {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  border-radius: 10px;
+}
+
+.center-event .primary,
+.event-panel .primary {
+  margin-top: 6px;
+  box-shadow: 0 4px 0 var(--red-deep);
+}
+
+.center-event .feedback,
+.event-panel .feedback {
+  margin-top: 6px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+}
+
+.jail-note {
+  max-width: 28rem;
+}
+
+.jail-note h1,
+.jail-note .lead {
+  margin-bottom: 0.2em;
 }
 
 .phone-event,
@@ -553,8 +615,28 @@ p {
   margin-top: 10px;
 }
 
-.center-event h1 {
-  font-size: clamp(1rem, 2.4vw, 1.45rem);
+.center-event .kicker,
+.event-panel .kicker {
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+}
+
+.center-event .kids,
+.event-panel .kids {
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.center-event .kid,
+.event-panel .kid {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.event-panel {
+  overflow: hidden;
 }
 
 .center-total {
@@ -616,12 +698,25 @@ p {
 }
 
 .die.rolling {
-  animation: shake 0.18s linear infinite;
+  animation: dice-tumble 0.42s ease-in-out infinite;
 }
 
-@keyframes shake {
-  50% {
-    transform: rotate(8deg) translateY(-2px);
+.die.rolling.delay {
+  animation-delay: 0.08s;
+}
+
+@keyframes dice-tumble {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  35% {
+    transform: translateY(-10px) rotate(18deg) scale(1.06);
+  }
+  70% {
+    transform: translateY(2px) rotate(-14deg) scale(0.96);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
   }
 }
 
@@ -728,10 +823,10 @@ p {
     min-height: 44px;
   }
 
-  .center-event .choice,
-  .center-event .primary,
-  .center-event .secondary {
-    min-height: 44px;
-    font-size: 0.95rem;
+  .event-panel .choice,
+  .event-panel .primary,
+  .event-panel .secondary {
+    min-height: 36px;
+    font-size: 0.9rem;
   }
 }

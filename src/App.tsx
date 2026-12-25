@@ -17,15 +17,29 @@ type Turn =
   | { kind: "question"; spaceIndex: number }
   | { kind: "mystery" }
   | { kind: "jail" }
+  | { kind: "rescue" }
   | { kind: "rest"; spaceIndex: number };
 
-const STORAGE_KEY = "christmas-board-progress-v2";
+const STORAGE_KEY = "christmas-board-progress-v3";
+const MAX_LANDINGS = 12;
+const OPENING_ROLLS: [number, number][] = [
+  [2, 3],
+  [1, 4],
+  [2, 3],
+  [3, 2],
+  [1, 2],
+];
+const JAIL_FAIL_ROLLS: [number, number][] = [
+  [1, 2],
+  [2, 4],
+  [3, 5],
+];
 
 type Saved = {
   phase: Phase;
   position: number;
   total: number;
-  completing: boolean;
+  landings: number;
 };
 
 function loadSaved(): Saved | null {
@@ -52,6 +66,10 @@ function wait(ms: number) {
 
 function rollDie() {
   return 1 + Math.floor(Math.random() * 6);
+}
+
+function randomDice(): [number, number] {
+  return [rollDie(), rollDie()];
 }
 
 function Snow() {
@@ -111,15 +129,17 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>(saved?.phase === "finale" ? "finale" : "welcome");
   const [position, setPosition] = useState(saved?.phase === "play" ? saved.position : 0);
   const [total, setTotal] = useState(saved?.total ?? 0);
-  const [completing, setCompleting] = useState(saved?.completing ?? false);
+  const [landings, setLandings] = useState(saved?.phase === "play" ? saved.landings : 0);
+  const [rollCount, setRollCount] = useState(0);
+  const [jailFails, setJailFails] = useState(0);
+  const [storyJail, setStoryJail] = useState(false);
   const [turn, setTurn] = useState<Turn>({ kind: "ready" });
-  const [lastRoll, setLastRoll] = useState<number | null>(null);
+  const [lastRoll, setLastRoll] = useState<[number, number] | null>(null);
   const [rolling, setRolling] = useState(false);
   const [statusNote, setStatusNote] = useState<string | undefined>();
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
-  const [rescueStep, setRescueStep] = useState(0);
   const resume = saved?.phase === "play";
 
   const persist = (next: Partial<Saved> & { phase: Phase }) => {
@@ -127,7 +147,7 @@ export default function App() {
       phase: next.phase,
       position: next.position ?? position,
       total: next.total ?? total,
-      completing: next.completing ?? completing,
+      landings: next.landings ?? landings,
     });
   };
 
@@ -135,8 +155,8 @@ export default function App() {
     if (fresh) {
       setPosition(0);
       setTotal(0);
-      setCompleting(false);
-      persist({ phase: "play", position: 0, total: 0, completing: false });
+      setLandings(0);
+      persist({ phase: "play", position: 0, total: 0, landings: 0 });
     } else {
       persist({ phase: "play" });
     }
@@ -146,74 +166,110 @@ export default function App() {
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
-    setRescueStep(0);
+    setRollCount(0);
+    setJailFails(0);
+    setStoryJail(false);
     setPhase("play");
   };
 
-  const finishIfNeeded = (nextCompleting: boolean, nextPosition: number, nextTotal: number) => {
-    if (!nextCompleting) {
-      setTurn({ kind: "ready" });
-      persist({ phase: "play", position: nextPosition, total: nextTotal, completing: false });
-      return;
-    }
+  const showFinale = (nextPosition: number, nextTotal: number, nextLandings: number) => {
     setPhase("finale");
-    persist({ phase: "finale", position: nextPosition, total: nextTotal, completing: true });
+    persist({ phase: "finale", position: nextPosition, total: nextTotal, landings: nextLandings });
   };
 
-  const landOn = (spaceIndex: number, nextCompleting: boolean, nextTotal: number) => {
+  const landOn = (spaceIndex: number, nextLandings: number, nextTotal: number) => {
     const space = board[spaceIndex];
     setPosition(spaceIndex);
+    setLandings(nextLandings);
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
 
     if (!space) {
-      finishIfNeeded(nextCompleting, spaceIndex, nextTotal);
-      return;
-    }
-
-    if (space.kind === "start") {
-      setPhase("finale");
-      persist({ phase: "finale", position: spaceIndex, total: nextTotal, completing: true });
+      showFinale(spaceIndex, nextTotal, nextLandings);
       return;
     }
 
     if (space.kind === "mystery") {
+      if (nextLandings >= MAX_LANDINGS) {
+        showFinale(spaceIndex, nextTotal, nextLandings);
+        return;
+      }
       setTurn({ kind: "mystery" });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, completing: nextCompleting });
+      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
 
     if (space.kind === "property" && space.questionId) {
       setTurn({ kind: "question", spaceIndex });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, completing: nextCompleting });
+      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
+      return;
+    }
+
+    if (nextLandings >= MAX_LANDINGS) {
+      showFinale(spaceIndex, nextTotal, nextLandings);
       return;
     }
 
     setTurn({ kind: "rest", spaceIndex });
-    persist({ phase: "play", position: spaceIndex, total: nextTotal, completing: nextCompleting });
+    persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
+  };
+
+  const animateRoll = async (finalDice: [number, number]) => {
+    setRolling(true);
+    for (let tick = 0; tick < 8; tick += 1) {
+      setLastRoll(randomDice());
+      await wait(70);
+    }
+    setLastRoll(finalDice);
+    setRolling(false);
   };
 
   const rollDice = async () => {
+    if (turn.kind === "jail") {
+      setTurn({ kind: "busy" });
+      const forced = storyJail && jailFails < JAIL_FAIL_ROLLS.length ? JAIL_FAIL_ROLLS[jailFails] : null;
+      let dice = forced ?? randomDice();
+      if (storyJail && dice[0] === dice[1]) dice = [dice[0], dice[0] === 6 ? 5 : dice[0] + 1];
+      await animateRoll(dice);
+      setStatusNote(`Rolled ${dice[0] + dice[1]}`);
+
+      if (!storyJail && dice[0] === dice[1]) {
+        setStoryJail(false);
+        setJailFails(0);
+        const next = nextPropertyIndex(jailIndex);
+        const nextLandings = landings + 1;
+        landOn(next, nextLandings, total);
+        return;
+      }
+
+      const nextFails = jailFails + 1;
+      setJailFails(nextFails);
+      if (nextFails >= 3) {
+        setTurn({ kind: "rescue" });
+        setStatusNote("Helicopter rescue");
+        return;
+      }
+      setTurn({ kind: "jail" });
+      setStatusNote(copy.jailFailLead);
+      return;
+    }
+
     if (turn.kind !== "ready" && turn.kind !== "rest") return;
     setTurn({ kind: "busy" });
-    setRolling(true);
-    await wait(650);
-    const die = rollDie();
-    setLastRoll(die);
+    const scripted = rollCount < OPENING_ROLLS.length ? OPENING_ROLLS[rollCount] : null;
+    const dice = scripted ?? randomDice();
+    await animateRoll(dice);
+    setRollCount((count) => count + 1);
     setStatusNote(undefined);
-    setRolling(false);
-    const steps = die;
+    const steps = dice[0] + dice[1];
     let cursor = position;
     for (let step = 1; step <= steps; step += 1) {
       cursor = (position + step) % board.length;
       setPosition(cursor);
       await wait(140);
     }
-    const raw = position + steps;
-    const nextCompleting = completing || raw >= board.length;
-    setCompleting(nextCompleting);
-    landOn(cursor, nextCompleting, total);
+    landOn(cursor, landings + 1, total);
   };
 
   const currentQuestion =
@@ -236,7 +292,12 @@ export default function App() {
   };
 
   const leaveQuestion = () => {
-    finishIfNeeded(completing, position, total);
+    if (landings >= MAX_LANDINGS) {
+      showFinale(position, total, landings);
+      return;
+    }
+    setTurn({ kind: "ready" });
+    persist({ phase: "play", position, total, landings });
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
@@ -247,24 +308,24 @@ export default function App() {
     setPosition(jailIndex);
     persist({ phase: "play", position: jailIndex });
     await wait(350);
-    setRescueStep(0);
+    setJailFails(0);
+    setStoryJail(rollCount === 5);
     setStatusNote("In jail");
     setTurn({ kind: "jail" });
   };
 
-  const breakOut = async () => {
-    setTurn({ kind: "busy" });
-    for (let step = 1; step <= gift.children.length; step += 1) {
-      setRescueStep(step);
-      setTurn({ kind: "jail" });
-      await wait(550);
-    }
+  const leaveRescue = () => {
     const next = nextPropertyIndex(jailIndex);
+    if (landings >= MAX_LANDINGS) {
+      showFinale(next, total, landings);
+      return;
+    }
     setStatusNote("Broken out");
-    landOn(next, completing, total);
+    landOn(next, landings + 1, total);
   };
 
-  const resting = turn.kind === "ready" || turn.kind === "busy" || turn.kind === "rest";
+  const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
+  const resting = turn.kind === "ready" || turn.kind === "busy" || turn.kind === "rest" || turn.kind === "jail";
   const here = board[position];
 
   const eventPanel = (
@@ -333,28 +394,22 @@ export default function App() {
         </>
       )}
 
-      {turn.kind === "jail" && (
+      {turn.kind === "rescue" && (
         <>
           <p className="center-total">{money(total)}</p>
-          <p className="kicker">Jail</p>
-          <h1>{copy.jailTitle}</h1>
-          <p className="lead">{rescueStep === 0 ? copy.jailLead : copy.rescueLead}</p>
+          <p className="kicker">Rescue</p>
+          <h1>Helicopter rescue</h1>
+          <p className="lead">{copy.rescueLead}</p>
           <div className="kids">
-            {gift.children.map((child, index) => (
-              <div key={child} className={`kid${rescueStep > index ? " arrived" : ""}`}>
-                <span aria-hidden="true">{rescueStep > index ? "🎁" : "❄️"}</span>
+            {gift.children.map((child) => (
+              <div key={child} className="kid arrived">
+                <span aria-hidden="true">🚁</span>
                 <strong>{child}</strong>
               </div>
             ))}
           </div>
-          <button
-            className="primary"
-            type="button"
-            data-testid="kids-rescue"
-            onClick={() => void breakOut()}
-            disabled={rescueStep > 0}
-          >
-            {rescueStep > 0 ? "Breaking you out…" : "Let the children break you out"}
+          <button className="primary" type="button" data-testid="kids-rescue" onClick={leaveRescue}>
+            Continue
           </button>
         </>
       )}
@@ -410,17 +465,26 @@ export default function App() {
                   {money(total)}
                 </p>
                 <div className="dice-row" aria-live="polite">
-                  <Die value={lastRoll ?? 1} rolling={rolling} />
+                  <Die value={lastRoll?.[0] ?? 1} rolling={rolling} />
+                  <Die value={lastRoll?.[1] ?? 1} rolling={rolling} delay />
                 </div>
-                <p className="center-here">
-                  {statusNote ?? (lastRoll ? `Rolled ${lastRoll}` : here?.name)}
-                </p>
+                {turn.kind === "jail" ? (
+                  <div className="jail-note" data-testid="jail-double">
+                    <p className="kicker">Jail</p>
+                    <h1>{copy.jailTitle}</h1>
+                    <p className="lead">{statusNote === copy.jailFailLead ? copy.jailFailLead : copy.jailLead}</p>
+                  </div>
+                ) : (
+                  <p className="center-here">
+                    {statusNote ?? (lastRoll ? `Rolled ${lastRoll[0] + lastRoll[1]}` : here?.name)}
+                  </p>
+                )}
                 <button
                   className="roll-button"
                   type="button"
                   data-testid="roll-dice"
                   onClick={() => void rollDice()}
-                  disabled={turn.kind === "busy" || rolling}
+                  disabled={!canRoll || rolling}
                 >
                   {rolling ? "Rolling…" : "Roll"}
                 </button>
@@ -462,8 +526,8 @@ export default function App() {
                 setPhase("welcome");
                 setPosition(0);
                 setTotal(0);
-                setCompleting(false);
-                persist({ phase: "welcome", position: 0, total: 0, completing: false });
+                setLandings(0);
+                persist({ phase: "welcome", position: 0, total: 0, landings: 0 });
               }}
             >
               Play again
