@@ -1,13 +1,13 @@
 /**
- * Edit this file to replace placeholders with real questions, answers, and money.
- * Keep exactly 12 questions. Each question prize must be a different amount.
+ * Edit this file to replace placeholders with real questions, answers, money, and board names.
+ * Keep 12 questions. Each question prize can be a different amount.
  * Children are named with placeholders only: Child 1, Child 2, Child 3, and Ezra.
  */
 
 export const currency = "£";
 
 export const gift = {
-  title: "Christmas Quiz",
+  title: "Christmas Board",
   forWhom: "Mum",
   fromWhom: "Ezra",
   children: ["Child 1", "Child 2", "Child 3", "Ezra"] as const,
@@ -123,60 +123,58 @@ export const questions: Question[] = [
   },
 ];
 
-export const wheelGame = {
-  title: "Spin the wheel",
-  intro: "Give the Christmas wheel a spin. Wherever it lands, that prize is yours.",
-  slices: [
-    { label: "£10", amount: 10 },
-    { label: "£25", amount: 25 },
-    { label: "£15", amount: 15 },
-    { label: "£40", amount: 40 },
-    { label: "£20", amount: 20 },
-    { label: "£50", amount: 50 },
-    { label: "£30", amount: 30 },
-    { label: "£75", amount: 75 },
-  ],
+export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest";
+
+export type BoardSpace = {
+  name: string;
+  shortName: string;
+  kind: SpaceKind;
+  questionId?: number;
+  color?: string;
 };
 
-export const coinGame = {
-  title: "Coin push",
-  intro:
-    "Like Tipping Point: tap Push and watch the shelf. Every coin that falls off the front edge adds money.",
-  coinValue: 5,
-  pushes: 6,
-  startCoins: 10,
-};
-
-export const mazeGame = {
-  title: "Christmas maze",
-  intro: "Steer through the maze with the arrows. A prize waits at the end.",
-  prize: 35,
-};
-
-export type FlowStep =
-  | { type: "question"; questionId: number }
-  | { type: "wheel" }
-  | { type: "coins" }
-  | { type: "maze" };
-
-/** Mix of questions and games. Edit the order here if you like. */
-export const flow: FlowStep[] = [
-  { type: "question", questionId: 1 },
-  { type: "question", questionId: 2 },
-  { type: "question", questionId: 3 },
-  { type: "wheel" },
-  { type: "question", questionId: 4 },
-  { type: "question", questionId: 5 },
-  { type: "coins" },
-  { type: "question", questionId: 6 },
-  { type: "question", questionId: 7 },
-  { type: "question", questionId: 8 },
-  { type: "maze" },
-  { type: "question", questionId: 9 },
-  { type: "question", questionId: 10 },
-  { type: "question", questionId: 11 },
-  { type: "question", questionId: 12 },
+/**
+ * 20 spaces, clockwise from Christmas Eve.
+ * Property spaces use questionId to pick a question from the list above.
+ * Mystery spaces send Mum to jail.
+ */
+export const board: BoardSpace[] = [
+  { name: "Christmas Eve", shortName: "Start", kind: "start" },
+  { name: "Stocking Lane", shortName: "Stocking", kind: "property", questionId: 1, color: "#b4232c" },
+  { name: "Holly Close", shortName: "Holly", kind: "property", questionId: 2, color: "#b4232c" },
+  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
+  { name: "Mistletoe Mews", shortName: "Mistletoe", kind: "property", questionId: 3, color: "#b4232c" },
+  { name: "Jail", shortName: "Jail", kind: "jail" },
+  { name: "Gingerbread Gate", shortName: "Ginger", kind: "property", questionId: 4, color: "#1f7a45" },
+  { name: "Candy Cane Court", shortName: "Candy", kind: "property", questionId: 5, color: "#1f7a45" },
+  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
+  { name: "Tinsel Terrace", shortName: "Tinsel", kind: "property", questionId: 6, color: "#1f7a45" },
+  { name: "Hot Cocoa Stop", shortName: "Cocoa", kind: "rest" },
+  { name: "Pudding Place", shortName: "Pudding", kind: "property", questionId: 7, color: "#1d4e89" },
+  { name: "Bauble Boulevard", shortName: "Bauble", kind: "property", questionId: 8, color: "#1d4e89" },
+  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
+  { name: "Sleigh Street", shortName: "Sleigh", kind: "property", questionId: 9, color: "#1d4e89" },
+  { name: "Carol Corner", shortName: "Carols", kind: "rest" },
+  { name: "Wreath Way", shortName: "Wreath", kind: "property", questionId: 10, color: "#d4a017" },
+  { name: "Starlight Square", shortName: "Starlight", kind: "property", questionId: 11, color: "#d4a017" },
+  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
+  { name: "North Pole Road", shortName: "North Pole", kind: "property", questionId: 12, color: "#d4a017" },
 ];
+
+export const jailIndex = board.findIndex((space) => space.kind === "jail");
+
+export const copy = {
+  welcomeLead:
+    "Roll the dice, travel the Christmas board, and answer a question on each property. Right answers add money. Mystery parcels send you to jail, and your four children will break you out.",
+  mysteryTitle: "Mystery prize!",
+  mysteryLead: "You unwrap the parcel… and it is a one-way ticket to jail.",
+  jailTitle: "You're in jail",
+  jailLead: "Don't worry. Your four children are on the way to break you out.",
+  rescueLead: "The children pick the lock, share a hug, and send you on to the next property.",
+  restLead: "A quiet Christmas stop. Catch your breath, then roll again.",
+  jailVisitLead: "Just visiting. Nobody is keeping you here, so you can roll again.",
+  finishLead: "You made it all the way round the Christmas board.",
+};
 
 export function money(amount: number): string {
   return `${currency}${amount}`;
@@ -186,4 +184,12 @@ export function questionById(id: number): Question {
   const found = questions.find((q) => q.id === id);
   if (!found) throw new Error(`Missing question ${id}`);
   return found;
+}
+
+export function nextPropertyIndex(from: number): number {
+  for (let step = 1; step <= board.length; step += 1) {
+    const index = (from + step) % board.length;
+    if (board[index]?.kind === "property") return index;
+  }
+  return from;
 }
