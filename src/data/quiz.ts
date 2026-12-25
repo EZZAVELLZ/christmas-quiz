@@ -291,7 +291,7 @@ export const board: BoardSpace[] = [
   { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 12, color: "#e08a2c" },
   { name: "Gunter Primary School", shortName: "Gunter Primary School", kind: "property", questionId: 1, color: "#e08a2c" },
   { name: "Cyprus", shortName: "Cyprus", kind: "property", questionId: 2, color: "#e08a2c" },
-  { name: "Disneyland Paris", shortName: "Disneyland Paris", kind: "rest" },
+  { name: "The Theatre", shortName: "The Theatre", kind: "property", questionId: 3, color: "#d64545" },
   { name: "Brownies", shortName: "Brownies", kind: "property", questionId: 3, color: "#d64545" },
   { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#d64545" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
@@ -328,6 +328,7 @@ export const memoryStops = [
   {
     index: 15,
     image: "memory-1999.jpg",
+    images: ["memory-1999.jpg", "memory-1999-2.jpg"],
     place: "Good Hope Hospital",
     date: "28/04/1999",
     prize: 0,
@@ -341,18 +342,12 @@ export const memoryStops = [
   },
   {
     index: 35,
-    image: "",
+    image: "memory-2013.jpg",
     place: "Good Hope Hospital",
     date: "07/03/2013",
     prize: 0,
   },
 ] as const;
-
-/** Leave a photo empty to show the placeholder. To use a real photo later, put the file in public/ and set that slot to the filename. */
-export const disneylandParis = {
-  prize: 50,
-  photos: ["", "", ""] as const,
-};
 
 export const surpriseQuestion: Question = {
   id: 100,
@@ -405,6 +400,8 @@ const realStops: Record<string, PlaceStop> = {
     prompt: "What was the name of the turtle lake you took us to in Crete?",
     choices: ["Lake Agia", "Lake Vouliagmenni", "Lake Kournas", "Lake Votomos"],
     answer: "Lake Kournas",
+    image: "crete.jpg",
+    alt: "Crete",
   },
   "Birmingham Rockets": {
     kind: "perform",
@@ -509,10 +506,18 @@ const realStops: Record<string, PlaceStop> = {
     prompt: "What type of knot did Nathaniel learn and get a badge for at Scouts?",
     choices: ["bow knot", "tie knot", "reef knot", "I think knot"],
     answer: "reef knot",
+    image: "scouts.jpg",
+    alt: "Scouts",
   },
   Cyprus: {
     kind: "spoken",
     prompt: "What was our favourite drink in Cyprus?",
+  },
+  "The Theatre": {
+    kind: "choice",
+    prompt: "What is Mica's favourite theatre show?",
+    choices: ["Cats", "Wicked", "Hamilton", "Phantom of the Opera"],
+    answer: "Cats",
   },
   "Penns Lane Primary School": {
     kind: "choice",
@@ -531,8 +536,8 @@ const realStops: Record<string, PlaceStop> = {
   "Yenton Primary School": {
     kind: "photo",
     prompt: "Nathaniel",
-    image: "",
-    alt: "Photo of Nathaniel placeholder",
+    image: "yenton-nathaniel.jpg",
+    alt: "Nathaniel at Yenton Primary School",
   },
   Evesham: {
     kind: "gift",
