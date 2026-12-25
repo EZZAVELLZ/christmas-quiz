@@ -85,7 +85,7 @@ function fitSpaceNames(root: HTMLElement) {
     const overflows = () => {
       const spaceBox = space.getBoundingClientRect();
       const nameBox = name.getBoundingClientRect();
-      const bars = space.querySelector(".jail-bars, .start-arrow");
+      const bars = space.querySelector(".jail-bars, .start-arrow, .space-boat");
       const barsBox = bars?.getBoundingClientRect();
       const topLimit = barsBox ? barsBox.bottom + 1 : spaceBox.top + 2;
       return (
@@ -162,6 +162,15 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
               {space.kind === "jail" && (
                 <span className="jail-bars" aria-hidden="true">
                   <i /><i /><i /><i />
+                </span>
+              )}
+              {space.name === "Mediterranean Cruise" && (
+                <span className="space-boat" aria-hidden="true">
+                  <svg viewBox="0 0 32 20" width="22" height="14">
+                    <path d="M3 12h26l-3 5H7z" fill="#1d4e89" />
+                    <path d="M15 3h2v9h-2z" fill="#1d4e89" />
+                    <path d="M17 4l8 7H17z" fill="#f4efe2" stroke="#1d4e89" strokeWidth="1" />
+                  </svg>
                 </span>
               )}
               <span className="space-name">{space.shortName}</span>

@@ -8,7 +8,7 @@ All questions, answers, prizes, board names, and jail copy live in [`src/data/qu
 
 - Replace the placeholder prompts and answers with real family facts.
 - Keep 12 questions. Property spaces reuse those questions around the denser board.
-- Sunshine Kids Club, Scouts, 50p stall, Cat Distribution Centre, Alton Towers, and Warwick Castle are question places. Alton Towers is the bottom-right corner. St Dominics is not on the board. Each remaining place appears once.
+- Sunshine Kids Club, Scouts, 50p stall, Cat Distribution Centre, Alton Towers, Warwick Castle, and Mediterranean Cruise are question places. Mediterranean Cruise shows a boat. Alton Towers is the bottom-right corner. St Dominics and Haven are not on the board. Each remaining place appears once.
 - A correct answer pays the prize for that question stop in `stopPrizes`. The ten question stops before jail pay £50 each, and the question after the helicopter rescue pays £51. Those eleven stops sum to £551. The story path does not land on Memory Lane or Disneyland Paris before the finale. Memory Lane and the surprise question pay £0. Disneyland Paris pays £50 if it is landed on outside that story path.
 - Children are currently named `Child 1`, `Child 2`, `Child 3`, and `Ezra`.
 - The first ten rolls are random, and each lands on a named place that asks a question. The eleventh roll lands on a mystery gift and sends Mum to jail. She needs a double to leave and misses three times. A popup says she must spend 80% of her money, the bank falls to 20% and turns red, then Child 1, Child 2, Child 3, and Ezra save her by helicopter and the money rises back to the full amount and turns green.

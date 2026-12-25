@@ -172,7 +172,7 @@ export const board: BoardSpace[] = [
   { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#c4519a" },
   { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Haven", shortName: "Haven", kind: "property", questionId: 10, color: "#c4519a" },
+  { name: "Mediterranean Cruise", shortName: "Mediterranean Cruise", kind: "property", questionId: 10, color: "#c4519a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Yenton Primary School", shortName: "Yenton Primary School", kind: "property", questionId: 11, color: "#e08a2c" },
   { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 12, color: "#e08a2c" },
