@@ -1,8 +1,7 @@
 /**
  * Edit this file to replace placeholders with real questions, answers, money, and board names.
- * Keep 12 questions. A correct answer pays the prize for that stop, and a full
- * playthrough finishes at £551.
- * Children are named with placeholders only: Child 1, Child 2, Child 3, and Ezra.
+ * A correct answer pays the prize for that stop, and a full playthrough finishes at £551.
+ * Real place questions are in `realStops`. Other places still use the placeholder questions.
  */
 
 export const currency = "£";
@@ -24,6 +23,20 @@ export type Question = {
   answer: string;
   prize: number;
 };
+
+export type PlaceStop =
+  | {
+      kind: "choice";
+      prompt: string;
+      choices: string[];
+      answer: string;
+      thanks?: string;
+      placeholder?: boolean;
+    }
+  | { kind: "text"; prompt: string; answer: string }
+  | { kind: "match"; prompt: string; pairs: { person: string; item: string }[] }
+  | { kind: "perform"; prompt: string }
+  | { kind: "fact"; prompt: string };
 
 export const questions: Question[] = [
   {
@@ -148,12 +161,12 @@ export type BoardSpace = {
 /**
  * 40 spaces, 11 along each side including the corners.
  * Clockwise from Start at the bottom-left.
- * Place names are spelled as Ezra wrote them. Each place appears once, and the
+ * Place names are spelled as Ezra wrote them, except Nequay, which is shown as Newquay. Each place appears once, and the
  * order is mixed. Duplicate spaces stay blank for now.
  * City Hospital and Good Hope Hospital are not board spaces. Memory Lane still
  * names them.
  * Start, Jail, and mystery gifts stay as non-place spaces.
- * Property spaces use questionId to pick a question from the list above.
+ * Property spaces use stopForPlace. Places without a finished question fall back to questionId.
  * The first mystery sends Mum to jail. Later jail trips ask a surprise question.
  * Memory Lane stops sit on spaces 5, 15, 25, and 35, where stations sit on a Monopoly board.
  */
@@ -162,7 +175,7 @@ export const board: BoardSpace[] = [
   { name: "Crete", shortName: "Crete", kind: "property", questionId: 1, color: "#8d4b32" },
   { name: "Pete's sew good", shortName: "Pete's sew good", kind: "property", questionId: 2, color: "#8d4b32" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 3, color: "#7ec8e3" },
+  { name: "Newquay", shortName: "Newquay", kind: "property", questionId: 3, color: "#7ec8e3" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "50p stall", shortName: "50p stall", kind: "property", questionId: 5, color: "#7ec8e3" },
@@ -283,6 +296,101 @@ export function questionById(id: number): Question {
   const found = questions.find((q) => q.id === id);
   if (!found) throw new Error(`Missing question ${id}`);
   return found;
+}
+
+const realStops: Record<string, PlaceStop> = {
+  Crete: {
+    kind: "choice",
+    prompt: "What was the name of the turtle lake you took us to in Crete?",
+    choices: ["Lake Agia", "Lake Vouliagmenni", "Lake Kournas", "Lake Votomos"],
+    answer: "Lake Kournas",
+  },
+  "Birmingham Rockets": {
+    kind: "perform",
+    prompt: "What is the hand sign for travelling? Mum performs it; the family judges and lets her pass.",
+  },
+  "Cat Distribution Centre": {
+    kind: "choice",
+    prompt: "What was the name of our first ever cat?",
+    choices: ["JK", "JD", "Sugar", "Maisie"],
+    answer: "Maisie",
+  },
+  "Montego Bay": {
+    kind: "choice",
+    prompt: "Where was our favourite place to go in Jamaica?",
+    choices: ["Dunns River", "Country", "Margaritaville", "KFC"],
+    answer: "Margaritaville",
+  },
+  "Paget Primary School": {
+    kind: "fact",
+    prompt:
+      "Thank you for always looking out for me. Like when you would come to check up on me at playtimes even when you wouldn't let me know you were there.",
+  },
+  "Gunter Primary School": {
+    kind: "choice",
+    prompt: "What did Mica dress up as for her birthday party?",
+    choices: ["Cat", "Clown", "Peter Pan", "Princess"],
+    answer: "Cat",
+  },
+  "Pete's sew good": {
+    kind: "choice",
+    prompt: "How much profit did you make on your first day of running Pete's Sew Good in 2013?",
+    choices: ["£1", "£100", "£200", "£10"],
+    answer: "£10",
+    thanks:
+      "Thank you for putting your all into life for us, waking up every day to provide us the security and nice things we have. You've come a long way since £10.",
+  },
+  Newquay: {
+    kind: "choice",
+    prompt: "What was the worst part of going to Newquay?",
+    choices: ["The long drive", "Putting up the awning", "Parking at the beach"],
+    answer: "Putting up the awning",
+  },
+  "50p stall": {
+    kind: "match",
+    prompt: "Match each child to the item.",
+    pairs: [
+      { person: "Nathaniel", item: "Vintage Basketball Jersey" },
+      { person: "Ezra", item: "Sword" },
+      { person: "Mica", item: "Ornament" },
+      { person: "Sophia", item: "Handheld mirror" },
+    ],
+  },
+  "Kingsbury girls school": {
+    kind: "text",
+    prompt: "Your old stomping ground. But who was your favourite stomping mate?",
+    answer: "Roberta",
+  },
+  "Mediterranean Cruise": {
+    kind: "choice",
+    prompt: "Who's most likely to need a brown paper bag on a cruise?",
+    choices: ["Ezra", "Mica", "Sophia", "Nathaniel"],
+    answer: "Sophia",
+  },
+  Tamworth: {
+    kind: "choice",
+    prompt: "In what country did you do an exchange student swap?",
+    choices: ["Spain", "France", "Jamaica", "Italy"],
+    answer: "France",
+  },
+  "Penns Lane": {
+    kind: "text",
+    prompt: "What was your costume for Halloween at Penns Lane?",
+    answer: "Tina Turner",
+  },
+};
+
+export function stopForPlace(name: string, questionId?: number): PlaceStop {
+  const real = realStops[name];
+  if (real) return real;
+  const fallback = questionById(questionId ?? 0);
+  return {
+    kind: "choice",
+    prompt: fallback.prompt,
+    choices: fallback.choices,
+    answer: fallback.answer,
+    placeholder: true,
+  };
 }
 
 export function nextPropertyIndex(from: number): number {

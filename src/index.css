@@ -303,6 +303,31 @@ p {
   gap: 10px;
 }
 
+.answer-form,
+.match-list {
+  display: grid;
+  gap: 10px;
+}
+
+.answer-form input,
+.match-row select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 2px solid #e2d0b0;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: inherit;
+}
+
+.match-row {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  font-weight: 800;
+}
+
 .choice,
 .primary,
 .secondary {
@@ -746,6 +771,22 @@ p {
   border-radius: 10px;
 }
 
+.event-panel .answer-form,
+.event-panel .match-list {
+  gap: 6px;
+}
+
+.event-panel .answer-form input,
+.event-panel .match-row select {
+  min-height: 34px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+}
+
+.event-panel .match-row {
+  font-size: 0.82rem;
+}
+
 .event-panel .primary {
   margin-top: 6px;
   box-shadow: 0 4px 0 var(--red-deep);
@@ -771,7 +812,8 @@ p {
   max-width: none;
   margin: 0;
   padding: 12px;
-  overflow: hidden;
+  max-height: min(72dvh, 640px);
+  overflow-y: auto;
 }
 
 .event-panel .kicker {
