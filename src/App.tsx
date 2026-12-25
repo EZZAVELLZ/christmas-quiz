@@ -4,7 +4,9 @@ import {
   board,
   copy,
   disneylandParis,
+  finaleTotal,
   gift,
+  hawkesyardIndex,
   jailIndex,
   memoryImageSrc,
   memoryStopAt,
@@ -422,7 +424,7 @@ export default function App() {
     if (status === "right") return;
     setStatus("right");
     if (!awardedThisTurn) {
-      setTotal(total + currentPrize);
+      setTotal(landings === 12 ? finaleTotal : total + currentPrize);
       setAwardedThisTurn(true);
     }
   };
@@ -457,7 +459,7 @@ export default function App() {
 
   const leaveRescue = () => {
     if (!rescueReady) return;
-    const next = nextPropertyIndex(jailIndex);
+    const next = hawkesyardIndex;
     if (landings >= MAX_LANDINGS) {
       showFinale(next, total, landings);
       return;
@@ -611,7 +613,11 @@ export default function App() {
           {status === "right" && (
             <>
               <p className="feedback good">
-                {currentStop.kind === "fact" ? `${money(currentPrize)} added.` : `Yes! ${money(currentPrize)} added.`}
+                {landings === 12
+                  ? `The bank is now ${money(finaleTotal)}.`
+                  : currentStop.kind === "fact"
+                    ? `${money(currentPrize)} added.`
+                    : `Yes! ${money(currentPrize)} added.`}
               </p>
               {currentStop.kind === "choice" && currentStop.thanks && <p className="feedback good">{currentStop.thanks}</p>}
               <button className="primary" type="button" onClick={leaveQuestion}>
