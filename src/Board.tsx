@@ -1,23 +1,28 @@
-import { board, money, questionById } from "./data/quiz";
+import type { ReactNode } from "react";
+import { board } from "./data/quiz";
 
 type BoardProps = {
   position: number;
   lastRoll: number | null;
   rolling: boolean;
   statusNote?: string;
+  totalLabel: string;
+  children?: ReactNode;
 };
 
 type Side = "corner" | "left" | "top" | "right" | "bottom";
 
+const SIDE = 11;
+
 function cellPlacement(index: number): { gridColumn: number; gridRow: number; side: Side } {
-  if (index === 0) return { gridColumn: 1, gridRow: 6, side: "corner" };
-  if (index < 5) return { gridColumn: 1, gridRow: 6 - index, side: "left" };
-  if (index === 5) return { gridColumn: 1, gridRow: 1, side: "corner" };
-  if (index < 10) return { gridColumn: index - 4, gridRow: 1, side: "top" };
-  if (index === 10) return { gridColumn: 6, gridRow: 1, side: "corner" };
-  if (index < 15) return { gridColumn: 6, gridRow: index - 9, side: "right" };
-  if (index === 15) return { gridColumn: 6, gridRow: 6, side: "corner" };
-  return { gridColumn: 21 - index, gridRow: 6, side: "bottom" };
+  if (index === 0) return { gridColumn: 1, gridRow: SIDE, side: "corner" };
+  if (index < SIDE - 1) return { gridColumn: 1, gridRow: SIDE - index, side: "left" };
+  if (index === SIDE - 1) return { gridColumn: 1, gridRow: 1, side: "corner" };
+  if (index < SIDE * 2 - 2) return { gridColumn: index - (SIDE - 2), gridRow: 1, side: "top" };
+  if (index === SIDE * 2 - 2) return { gridColumn: SIDE, gridRow: 1, side: "corner" };
+  if (index < SIDE * 3 - 3) return { gridColumn: SIDE, gridRow: index - (SIDE * 2 - 3), side: "right" };
+  if (index === SIDE * 3 - 3) return { gridColumn: SIDE, gridRow: SIDE, side: "corner" };
+  return { gridColumn: SIDE * 4 - 3 - index, gridRow: SIDE, side: "bottom" };
 }
 
 function Die({ value, rolling }: { value: number; rolling: boolean }) {
@@ -39,7 +44,7 @@ function Die({ value, rolling }: { value: number; rolling: boolean }) {
   );
 }
 
-export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
+export function Board({ position, lastRoll, rolling, statusNote, totalLabel, children }: BoardProps) {
   const here = board[position];
 
   return (
@@ -47,8 +52,6 @@ export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
       <div className="board" role="img" aria-label={`MOM-OPOLY board. Mum is on ${here?.name ?? "the board"}.`}>
         {board.map((space, index) => {
           const place = cellPlacement(index);
-          const prize =
-            space.kind === "property" && space.questionId ? money(questionById(space.questionId).prize) : null;
           return (
             <div
               key={`${space.name}-${index}`}
@@ -58,11 +61,11 @@ export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
                 gridRow: place.gridRow,
                 ["--space-color" as string]: space.color ?? "transparent",
               }}
+              title={space.name}
             >
               {space.kind === "property" && <span className="space-bar" />}
               {space.kind === "start" && <span className="start-arrow" aria-hidden="true" />}
               <span className="space-name">{space.shortName}</span>
-              {prize && <span className="space-prize">{prize}</span>}
               {space.kind === "mystery" && <span className="space-prize">?</span>}
               {index === position && (
                 <span className="token" title="Mum" aria-hidden="true">
@@ -73,17 +76,24 @@ export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
           );
         })}
         <div className="board-center">
-          <p className="center-kicker">Christmas Board</p>
-          <h2>MOM-OPOLY</h2>
-          <div className="dice-row" aria-live="polite">
-            <Die value={lastRoll ?? 1} rolling={rolling} />
-          </div>
-          <p className="center-here">
-            {statusNote ?? (lastRoll ? `Rolled ${lastRoll}` : "Ready to roll")}
-            <span>Now on {here?.name}</span>
-          </p>
+          {children ?? (
+            <>
+              <p className="center-kicker">Christmas Board</p>
+              <h2>MOM-OPOLY</h2>
+              <p className="center-total">{totalLabel}</p>
+              <div className="dice-row" aria-live="polite">
+                <Die value={lastRoll ?? 1} rolling={rolling} />
+              </div>
+              <p className="center-here">
+                {statusNote ?? (lastRoll ? `Rolled ${lastRoll}` : "Ready to roll")}
+                <span>Now on {here?.name}</span>
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 }
+
+export { Die };

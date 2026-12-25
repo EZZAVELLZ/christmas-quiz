@@ -60,7 +60,7 @@ p {
 .app-shell {
   position: relative;
   min-height: 100dvh;
-  padding: 12px 12px 28px;
+  padding: 6px;
   overflow-x: hidden;
 }
 
@@ -136,7 +136,7 @@ p {
   z-index: 2;
   isolation: isolate;
   max-width: 640px;
-  margin: 0 auto;
+  margin: 8vh auto 0;
   padding: 22px 18px 24px;
   border-radius: 24px;
   background: var(--paper);
@@ -148,14 +148,9 @@ p {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 14px;
-  max-width: 980px;
-  margin: 0 auto;
-}
-
-.play-card {
-  max-width: none;
-  width: 100%;
+  justify-items: center;
+  align-items: start;
+  min-height: calc(100dvh - 12px);
 }
 
 .kicker {
@@ -331,10 +326,10 @@ p {
 
 .board {
   display: grid;
-  grid-template-columns: 1.45fr repeat(4, 1fr) 1.45fr;
-  grid-template-rows: 1.45fr repeat(4, 1fr) 1.45fr;
+  grid-template-columns: 1.35fr repeat(9, 1fr) 1.35fr;
+  grid-template-rows: 1.35fr repeat(9, 1fr) 1.35fr;
   gap: 0;
-  width: min(100%, 560px);
+  width: min(calc(100vw - 12px), calc(100dvh - 12px));
   margin: 0 auto;
   aspect-ratio: 1;
   padding: 0;
@@ -421,11 +416,11 @@ p {
 }
 
 .space-name {
-  font-size: 0.58rem;
+  font-size: clamp(0.38rem, 1.15vw, 0.62rem);
 }
 
 .space-prize {
-  font-size: 0.62rem;
+  font-size: clamp(0.4rem, 1.1vw, 0.62rem);
   color: #8c1820;
 }
 
@@ -473,22 +468,23 @@ p {
 
 .token {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 2px;
+  right: 2px;
   z-index: 3;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #b4232c;
   color: #fff6e8;
-  font-size: 0.62rem;
-  line-height: 16px;
+  font-size: 0.5rem;
+  line-height: 12px;
   text-align: center;
 }
 
 .board-center {
-  grid-column: 2 / 6;
-  grid-row: 2 / 6;
+  position: relative;
+  grid-column: 2 / 11;
+  grid-row: 2 / 11;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -498,6 +494,65 @@ p {
   color: #1c3d2c;
   text-align: center;
   border: 1px solid #1c1c1c;
+  overflow: auto;
+}
+
+.center-rest,
+.center-event {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.center-event {
+  justify-content: flex-start;
+  overflow: auto;
+  padding: 8px 8px 12px;
+  text-align: left;
+}
+
+.phone-event,
+.phone-center-idle {
+  display: none;
+}
+
+.event-panel {
+  width: min(100%, 560px);
+  margin-top: 10px;
+}
+
+.center-event h1 {
+  font-size: clamp(1rem, 2.4vw, 1.45rem);
+}
+
+.center-total {
+  margin: 0;
+  font-weight: 800;
+  color: #8c1820;
+}
+
+.roll-button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-width: 84px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--red);
+  color: white;
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--red-deep);
+  cursor: pointer;
+}
+
+.roll-button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .center-kicker {
@@ -588,50 +643,63 @@ p {
 }
 
 @media (min-width: 860px) {
-  .app-shell {
-    padding-top: 24px;
-  }
-
-  .play-layout {
-    grid-template-columns: minmax(320px, 560px) minmax(280px, 1fr);
-    align-items: start;
-  }
-
-  .board {
-    width: 100%;
-  }
-
-  .space-name {
-    font-size: 0.72rem;
-  }
-
   .card {
     padding: 28px 28px 30px;
   }
 }
 
-@media (max-width: 720px) {
-  .board {
-    width: min(100%, 92vw);
+@media (max-width: 760px) {
+  .desktop-event {
+    display: none;
+  }
+
+  .phone-event {
+    display: block;
+  }
+
+  .phone-center-idle {
+    display: flex;
+  }
+
+  .board-center .center-rest {
+    padding-bottom: 52px;
+  }
+}
+
+@media (max-width: 560px) {
+  .space-name,
+  .space-prize {
+    display: none;
+  }
+
+  .kind-mystery .space-prize {
+    display: block;
+    font-size: 0.7rem;
   }
 }
 
 @media (max-width: 420px) {
-  .space-name {
-    font-size: 0.5rem;
-  }
-
   .die {
-    width: 40px;
-    height: 40px;
-  }
-
-  .play-card h1 {
-    font-size: 1.35rem;
+    width: 36px;
+    height: 36px;
   }
 
   .start-arrow {
-    height: 20px;
-    width: 8px;
+    height: 16px;
+    width: 6px;
+  }
+
+  .roll-button {
+    right: 6px;
+    bottom: 6px;
+    min-width: 72px;
+    min-height: 44px;
+  }
+
+  .center-event .choice,
+  .center-event .primary,
+  .center-event .secondary {
+    min-height: 44px;
+    font-size: 0.95rem;
   }
 }

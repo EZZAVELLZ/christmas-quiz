@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Board } from "./Board";
+import { useMemo, useState } from "react";
+import { Board, Die } from "./Board";
 import {
   board,
   copy,
@@ -19,7 +19,7 @@ type Turn =
   | { kind: "jail" }
   | { kind: "rest"; spaceIndex: number };
 
-const STORAGE_KEY = "christmas-board-progress";
+const STORAGE_KEY = "christmas-board-progress-v2";
 
 type Saved = {
   phase: Phase;
@@ -61,7 +61,7 @@ function Snow() {
         id: i,
         left: `${(i * 17) % 100}%`,
         delay: `${(i % 7) * 0.6}s`,
-        duration: `${9 + (i % 5)}s`,
+        duration: `${9 + (i % 5) * 3}s`,
         size: `${12 + (i % 5) * 3}px`,
       })),
     [],
@@ -116,19 +116,11 @@ export default function App() {
   const [lastRoll, setLastRoll] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
   const [statusNote, setStatusNote] = useState<string | undefined>();
-  const playCardRef = useRef<HTMLElement | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
   const [rescueStep, setRescueStep] = useState(0);
   const resume = saved?.phase === "play";
-
-  useEffect(() => {
-    if (phase !== "play") return;
-    if (turn.kind === "question" || turn.kind === "mystery" || turn.kind === "jail" || turn.kind === "rest") {
-      playCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  }, [phase, turn.kind]);
 
   const persist = (next: Partial<Saved> & { phase: Phase }) => {
     saveProgress({
@@ -216,7 +208,7 @@ export default function App() {
     for (let step = 1; step <= steps; step += 1) {
       cursor = (position + step) % board.length;
       setPosition(cursor);
-      await wait(180);
+      await wait(140);
     }
     const raw = position + steps;
     const nextCompleting = completing || raw >= board.length;
@@ -272,18 +264,106 @@ export default function App() {
     landOn(next, completing, total);
   };
 
-  const restSpace = turn.kind === "rest" ? board[turn.spaceIndex] : null;
+  const resting = turn.kind === "ready" || turn.kind === "busy" || turn.kind === "rest";
+  const here = board[position];
+
+  const eventPanel = (
+    <>
+      {turn.kind === "question" && currentQuestion && (
+        <>
+          <p className="center-total" aria-live="polite">
+            {money(total)}
+          </p>
+          <p className="progress">{board[turn.spaceIndex]?.name}</p>
+          <p className="kicker">About {currentQuestion.child}</p>
+          <h1>{currentQuestion.prompt}</h1>
+          <p className="amount-banner">Worth {money(currentQuestion.prize)}</p>
+          <div className="choices">
+            {currentQuestion.choices.map((choice) => {
+              let extra = "";
+              if (picked === choice && status === "right") extra = " correct";
+              if (picked === choice && status === "wrong") extra = " wrong";
+              return (
+                <button key={choice} className={`choice${extra}`} type="button" onClick={() => choose(choice)}>
+                  {choice}
+                </button>
+              );
+            })}
+          </div>
+          {status === "right" && (
+            <>
+              <p className="feedback good">Yes! {money(currentQuestion.prize)} added.</p>
+              <button className="primary" type="button" onClick={leaveQuestion}>
+                Continue
+              </button>
+            </>
+          )}
+          {status === "wrong" && (
+            <>
+              <p className="feedback kind">Not quite. Try again, or keep going.</p>
+              <div className="row-actions">
+                <button
+                  className="primary"
+                  type="button"
+                  onClick={() => {
+                    setPicked(null);
+                    setStatus("ask");
+                  }}
+                >
+                  Try again
+                </button>
+                <button className="secondary" type="button" onClick={leaveQuestion}>
+                  Keep going
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {turn.kind === "mystery" && (
+        <>
+          <p className="center-total">{money(total)}</p>
+          <p className="kicker">Mystery parcel</p>
+          <h1>{copy.mysteryTitle}</h1>
+          <p className="lead">{copy.mysteryLead}</p>
+          <button className="primary" type="button" data-testid="go-to-jail" onClick={() => void sendToJail()}>
+            Go to jail
+          </button>
+        </>
+      )}
+
+      {turn.kind === "jail" && (
+        <>
+          <p className="center-total">{money(total)}</p>
+          <p className="kicker">Jail</p>
+          <h1>{copy.jailTitle}</h1>
+          <p className="lead">{rescueStep === 0 ? copy.jailLead : copy.rescueLead}</p>
+          <div className="kids">
+            {gift.children.map((child, index) => (
+              <div key={child} className={`kid${rescueStep > index ? " arrived" : ""}`}>
+                <span aria-hidden="true">{rescueStep > index ? "🎁" : "❄️"}</span>
+                <strong>{child}</strong>
+              </div>
+            ))}
+          </div>
+          <button
+            className="primary"
+            type="button"
+            data-testid="kids-rescue"
+            onClick={() => void breakOut()}
+            disabled={rescueStep > 0}
+          >
+            {rescueStep > 0 ? "Breaking you out…" : "Let the children break you out"}
+          </button>
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="app-shell">
       <Snow />
-      <header className="topbar">
-        <div className="brand">{gift.title}</div>
-        <div className="prize-pill" aria-live="polite">
-          <span>Prize total</span>
-          <strong>{money(total)}</strong>
-        </div>
-      </header>
 
       {phase === "welcome" && (
         <main className="card">
@@ -315,123 +395,50 @@ export default function App() {
 
       {phase === "play" && (
         <main className="play-layout">
-          <Board position={position} lastRoll={lastRoll} rolling={rolling} statusNote={statusNote} />
-          <section className="card play-card" ref={playCardRef}>
-            {(turn.kind === "ready" || turn.kind === "busy" || turn.kind === "rest") && (
-              <>
-                <p className="kicker">{turn.kind === "rest" ? restSpace?.name : "Your turn"}</p>
-                <h1>{turn.kind === "rest" ? restSpace?.name : "Roll the dice"}</h1>
-                <p className="lead">
-                  {turn.kind === "rest"
-                    ? restSpace?.kind === "jail"
-                      ? copy.jailVisitLead
-                      : copy.restLead
-                    : "Tap the button to roll and move around the board."}
+          <Board
+            position={position}
+            lastRoll={lastRoll}
+            rolling={rolling}
+            statusNote={statusNote}
+            totalLabel={money(total)}
+          >
+            {resting ? (
+              <div className="center-rest">
+                <p className="center-kicker">Christmas Board</p>
+                <h2>MOM-OPOLY</h2>
+                <p className="center-total" aria-live="polite">
+                  {money(total)}
+                </p>
+                <div className="dice-row" aria-live="polite">
+                  <Die value={lastRoll ?? 1} rolling={rolling} />
+                </div>
+                <p className="center-here">
+                  {statusNote ?? (lastRoll ? `Rolled ${lastRoll}` : here?.name)}
                 </p>
                 <button
-                  className="primary"
+                  className="roll-button"
                   type="button"
                   data-testid="roll-dice"
                   onClick={() => void rollDice()}
                   disabled={turn.kind === "busy" || rolling}
                 >
-                  {rolling ? "Rolling…" : "Roll the dice"}
+                  {rolling ? "Rolling…" : "Roll"}
                 </button>
-              </>
-            )}
+              </div>
+            ) : null}
 
-            {turn.kind === "question" && currentQuestion && (
+            {!resting ? (
               <>
-                <p className="progress">{board[turn.spaceIndex]?.name}</p>
-                <p className="kicker">About {currentQuestion.child}</p>
-                <h1>{currentQuestion.prompt}</h1>
-                <p className="amount-banner">This question is worth {money(currentQuestion.prize)}</p>
-                <div className="choices">
-                  {currentQuestion.choices.map((choice) => {
-                    let extra = "";
-                    if (picked === choice && status === "right") extra = " correct";
-                    if (picked === choice && status === "wrong") extra = " wrong";
-                    return (
-                      <button
-                        key={choice}
-                        className={`choice${extra}`}
-                        type="button"
-                        onClick={() => choose(choice)}
-                      >
-                        {choice}
-                      </button>
-                    );
-                  })}
+                <div className="center-rest phone-center-idle">
+                  <p className="center-kicker">Christmas Board</p>
+                  <h2>MOM-OPOLY</h2>
+                  <p className="center-total">{money(total)}</p>
                 </div>
-                {status === "right" && (
-                  <>
-                    <p className="feedback good">Yes! {money(currentQuestion.prize)} added to your total.</p>
-                    <button className="primary" type="button" onClick={leaveQuestion}>
-                      Lovely — continue
-                    </button>
-                  </>
-                )}
-                {status === "wrong" && (
-                  <>
-                    <p className="feedback kind">
-                      Not quite, and that is completely fine. Have another go, or keep going with a smile.
-                    </p>
-                    <div className="row-actions">
-                      <button
-                        className="primary"
-                        type="button"
-                        onClick={() => {
-                          setPicked(null);
-                          setStatus("ask");
-                        }}
-                      >
-                        Try again
-                      </button>
-                      <button className="secondary" type="button" onClick={leaveQuestion}>
-                        Keep going
-                      </button>
-                    </div>
-                  </>
-                )}
+                <div className="center-event desktop-event">{eventPanel}</div>
               </>
-            )}
-
-            {turn.kind === "mystery" && (
-              <>
-                <p className="kicker">Mystery parcel</p>
-                <h1>{copy.mysteryTitle}</h1>
-                <p className="lead">{copy.mysteryLead}</p>
-                <button className="primary" type="button" data-testid="go-to-jail" onClick={() => void sendToJail()}>
-                  Go to jail
-                </button>
-              </>
-            )}
-
-            {turn.kind === "jail" && (
-              <>
-                <p className="kicker">Jail</p>
-                <h1>{copy.jailTitle}</h1>
-                <p className="lead">{rescueStep === 0 ? copy.jailLead : copy.rescueLead}</p>
-                <div className="kids">
-                  {gift.children.map((child, index) => (
-                    <div key={child} className={`kid${rescueStep > index ? " arrived" : ""}`}>
-                      <span aria-hidden="true">{rescueStep > index ? "🎁" : "❄️"}</span>
-                      <strong>{child}</strong>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  className="primary"
-                  type="button"
-                  data-testid="kids-rescue"
-                  onClick={() => void breakOut()}
-                  disabled={rescueStep > 0}
-                >
-                  {rescueStep > 0 ? "The children are breaking you out…" : "Let the children break you out"}
-                </button>
-              </>
-            )}
-          </section>
+            ) : null}
+          </Board>
+          {!resting ? <section className="card event-panel phone-event">{eventPanel}</section> : null}
         </main>
       )}
 
