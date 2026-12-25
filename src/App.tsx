@@ -450,6 +450,10 @@ export default function App() {
 
       {phase === "play" && (
         <main className="play-layout">
+          <aside className="bank-panel" data-testid="money-bank" aria-live="polite">
+            <p>Money in the bank</p>
+            <strong>{money(total)}</strong>
+          </aside>
           <Board
             position={position}
             lastRoll={lastRoll}

@@ -1,6 +1,6 @@
 # Christmas Board
 
-A Christmas gift for Mum. She rolls two dice around a festive Monopoly-style board, answers placeholder questions about her four children, and collects a running prize total. The trip lasts at most 12 landings.
+A Christmas gift for Mum. She rolls two dice around a festive Monopoly-style board, answers placeholder questions about her four children, and collects a running prize total shown as Money in the bank. The trip lasts at most 12 landings.
 
 ## Edit questions, money, and spaces
 
