@@ -137,14 +137,14 @@ export const questions: Question[] = [
   },
 ];
 
-/** Correct answers on these question stops pay these amounts. They sum to £551. */
-export const stopPrizes = [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 51] as const;
+/** The first ten correct question stops pay these small uneven amounts. They sum to £189.65. */
+export const stopPrizes = [8.2, 15.65, 13.4, 24.15, 11.8, 19.55, 16.3, 27.1, 21.45, 32.05] as const;
 
 export const finaleTotal = 551;
 
 export function prizeForStop(landing: number) {
   if (landing >= 1 && landing <= 10) return stopPrizes[landing - 1] ?? 0;
-  if (landing === 12) return stopPrizes[10] ?? 0;
+  if (landing === 12) return finaleTotal;
   return 0;
 }
 
@@ -182,7 +182,7 @@ export const board: BoardSpace[] = [
   { name: "Cat Distribution Centre", shortName: "Cat Distribution Centre", kind: "property", questionId: 6, color: "#7ec8e3" },
   { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 7, color: "#7ec8e3" },
   { name: "Jail", shortName: "Jail", kind: "jail" },
-  { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#c4519a" },
+  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 4, color: "#c4519a" },
   { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Mediterranean Cruise", shortName: "Mediterranean Cruise", kind: "property", questionId: 10, color: "#c4519a" },
@@ -193,7 +193,7 @@ export const board: BoardSpace[] = [
   { name: "Cyprus", shortName: "Cyprus", kind: "property", questionId: 2, color: "#e08a2c" },
   { name: "Disneyland Paris", shortName: "Disneyland Paris", kind: "rest" },
   { name: "Brownies", shortName: "Brownies", kind: "property", questionId: 3, color: "#d64545" },
-  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 4, color: "#d64545" },
+  { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#d64545" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Handsworth college", shortName: "Handsworth college", kind: "property", questionId: 5, color: "#d64545" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
@@ -214,6 +214,7 @@ export const board: BoardSpace[] = [
 ];
 
 export const jailIndex = board.findIndex((space) => space.kind === "jail");
+export const hawkesyardIndex = board.findIndex((space) => space.name === "Hawkesyard road");
 
 /** Leave image empty to show the placeholder. To use a real picture later, put the file in public/ and set image to that filename. */
 export const memoryStops = [
