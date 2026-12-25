@@ -31,6 +31,8 @@ export type PlaceStop =
       choices: string[];
       answer: string;
       thanks?: string;
+      image?: string;
+      alt?: string;
       placeholder?: boolean;
       answersPending?: boolean;
     }
@@ -318,21 +320,21 @@ export const hawkesyardIndex = board.findIndex((space) => space.name === "Hawkes
 export const memoryStops = [
   {
     index: 5,
-    image: "",
+    image: "memory-1997.jpg",
     place: "City Hospital",
     date: "17/08/1997",
     prize: 0,
   },
   {
     index: 15,
-    image: "",
+    image: "memory-1999.jpg",
     place: "Good Hope Hospital",
     date: "28/04/1999",
     prize: 0,
   },
   {
     index: 25,
-    image: "",
+    image: "memory-2004.jpg",
     place: "Good Hope Hospital",
     date: "10/12/2004",
     prize: 0,
@@ -447,6 +449,8 @@ const realStops: Record<string, PlaceStop> = {
     prompt: "How much profit did you make on your first day of running Pete's Sew Good in 2013?",
     choices: ["£1", "£100", "£200", "£10"],
     answer: "£10",
+    image: "petes-sew-good.jpg",
+    alt: "Pete's Sew Good",
     thanks:
       "Thank you for putting your all into life for us, waking up every day to provide us the security and nice things we have. You've come a long way since £10.",
   },
