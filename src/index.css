@@ -223,6 +223,33 @@ p {
   animation: bank-rise 0.95s ease;
 }
 
+.bank-panel.bank-count {
+  position: relative;
+  z-index: 45;
+  transform: scale(1.12);
+  transform-origin: center top;
+  border-color: #5dff8a;
+  background: #0f3a22;
+  box-shadow: 0 0 28px rgba(93, 255, 138, 0.75);
+  transition: transform 0.45s ease, box-shadow 0.45s ease;
+  animation: bank-glow 1.1s ease-in-out infinite;
+}
+
+.bank-panel.bank-count strong {
+  color: #5dff8a;
+  font-size: clamp(2.3rem, 5vw, 3.1rem);
+}
+
+@keyframes bank-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 16px rgba(93, 255, 138, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(93, 255, 138, 0.95);
+  }
+}
+
 @keyframes bank-fall {
   from {
     transform: translateY(-22px);
