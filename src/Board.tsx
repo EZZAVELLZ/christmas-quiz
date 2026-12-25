@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { board } from "./data/quiz";
 
 export const TOKEN_HOP_MS = 280;
+export const HELICOPTER_FLIGHT_MS = 2400;
 const MAX_STEP_HOPS = 12;
 
 export function hopCount(from: number, to: number) {
@@ -34,10 +35,26 @@ function placeToken(token: HTMLElement, left: number, top: number, lift = 0, str
   token.style.transform = stretch === 1 ? "" : `scale(${stretch})`;
 }
 
+function spaceCenter(boardEl: HTMLElement, spaceIndex: number): Spot | null {
+  const space = boardEl.querySelectorAll<HTMLElement>(".space")[spaceIndex];
+  if (!space) return null;
+  const boardBox = boardEl.getBoundingClientRect();
+  const boardStyle = getComputedStyle(boardEl);
+  const originLeft = boardBox.left + Number.parseFloat(boardStyle.borderLeftWidth);
+  const originTop = boardBox.top + Number.parseFloat(boardStyle.borderTopWidth);
+  const spaceBox = space.getBoundingClientRect();
+  return {
+    left: spaceBox.left + spaceBox.width / 2 - originLeft,
+    top: spaceBox.top + spaceBox.height / 2 - originTop,
+  };
+}
+
 type BoardProps = {
   position: number;
   lastRoll: [number, number] | null;
   rolling: boolean;
+  flightTo?: number | null;
+  onFlightEnd?: () => void;
   children?: ReactNode;
 };
 
@@ -147,12 +164,16 @@ function fitSpaceNames(root: HTMLElement) {
   });
 }
 
-export function Board({ position, lastRoll, rolling, children }: BoardProps) {
+export function Board({ position, lastRoll, rolling, flightTo = null, onFlightEnd, children }: BoardProps) {
   const here = board[position];
   const boardRef = useRef<HTMLDivElement | null>(null);
   const tokenRef = useRef<HTMLImageElement | null>(null);
+  const heliRef = useRef<HTMLImageElement | null>(null);
   const shownRef = useRef(position);
   const hopGen = useRef(0);
+  const flightGen = useRef(0);
+  const flightEndRef = useRef(onFlightEnd);
+  flightEndRef.current = onFlightEnd;
 
   useLayoutEffect(() => {
     const root = boardRef.current;
@@ -264,6 +285,82 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
     };
   }, [position]);
 
+  useLayoutEffect(() => {
+    if (flightTo == null) return;
+    const root = boardRef.current;
+    const token = tokenRef.current;
+    const heli = heliRef.current;
+    if (!root || !token || !heli) return;
+
+    const gen = ++flightGen.current;
+    const from = shownRef.current;
+    const to = flightTo;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = reduce ? 240 : HELICOPTER_FLIGHT_MS;
+
+    const placeFlight = (x: number, y: number) => {
+      const heliW = heli.offsetWidth || 120;
+      const heliH = heli.offsetHeight || 90;
+      heli.style.left = `${x - heliW / 2}px`;
+      heli.style.top = `${y - heliH / 2}px`;
+      const tokenW = token.offsetWidth || 24;
+      const tokenH = token.offsetHeight || 40;
+      placeToken(token, x - heliW * 0.08 - tokenW / 2, y + heliH * 0.02 - tokenH / 2);
+    };
+
+    const finish = () => {
+      if (flightGen.current !== gen) return;
+      heli.hidden = true;
+      token.classList.remove("riding");
+      shownRef.current = to;
+      const spot = tokenRest(root, to, token);
+      if (spot) placeToken(token, spot.left, spot.top);
+      flightEndRef.current?.();
+    };
+
+    const startFlight = () => {
+      if (flightGen.current !== gen) return;
+      const start = spaceCenter(root, from);
+      const end = spaceCenter(root, to);
+      if (!start || !end) {
+        finish();
+        return;
+      }
+      const control = {
+        left: (start.left + end.left) / 2 + root.clientWidth * 0.16,
+        top: Math.min(start.top, end.top) - root.clientHeight * 0.08,
+      };
+      heli.hidden = false;
+      token.classList.add("riding");
+      const started = performance.now();
+      const frame = (now: number) => {
+        if (flightGen.current !== gen) return;
+        const t = Math.min(1, (now - started) / duration);
+        const eased = t * t * (3 - 2 * t);
+        const u = 1 - eased;
+        const x = u * u * start.left + 2 * u * eased * control.left + eased * eased * end.left;
+        const y = u * u * start.top + 2 * u * eased * control.top + eased * eased * end.top;
+        const bob = reduce ? 0 : Math.sin(t * Math.PI * 7) * 5;
+        placeFlight(x, y + bob);
+        if (t < 1) requestAnimationFrame(frame);
+        else finish();
+      };
+      requestAnimationFrame(frame);
+    };
+
+    if (!heli.complete || heli.naturalWidth === 0) {
+      heli.addEventListener("load", startFlight, { once: true });
+    } else {
+      startFlight();
+    }
+
+    return () => {
+      flightGen.current += 1;
+      heli.hidden = true;
+      token.classList.remove("riding");
+    };
+  }, [flightTo]);
+
   return (
     <div className="board-wrap">
       <div
@@ -313,6 +410,15 @@ export function Board({ position, lastRoll, rolling, children }: BoardProps) {
           src={`${import.meta.env.BASE_URL}player-marker.png`}
           alt=""
           title="Mum"
+          aria-hidden="true"
+        />
+        <img
+          ref={heliRef}
+          className="rescue-helicopter"
+          data-testid="rescue-helicopter"
+          src={`${import.meta.env.BASE_URL}helicopter.png`}
+          alt=""
+          hidden
           aria-hidden="true"
         />
         <div className="board-center">
