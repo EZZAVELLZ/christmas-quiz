@@ -12,6 +12,7 @@ import {
   memoryStopAt,
   money,
   nextPropertyIndex,
+  openingPrize,
   prizeForStop,
   stopForPlace,
   surpriseQuestion,
@@ -88,11 +89,14 @@ function isQuestionPlace(index: number) {
   return space?.kind === "property" && Boolean(space.name);
 }
 
-function openingQuestionRoll(from: number): [number, number] {
+function openingQuestionRoll(from: number, avoidEvesham = false): [number, number] {
   const options: [number, number][] = [];
   for (let first = 1; first <= 6; first += 1) {
     for (let second = 1; second <= 6; second += 1) {
-      if (isQuestionPlace((from + first + second) % board.length)) options.push([first, second]);
+      const index = (from + first + second) % board.length;
+      if (!isQuestionPlace(index)) continue;
+      if (avoidEvesham && board[index]?.name === "Evesham") continue;
+      options.push([first, second]);
     }
   }
   return options[Math.floor(Math.random() * options.length)] ?? randomDice();
@@ -197,6 +201,8 @@ export default function App() {
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
   const [typedAnswer, setTypedAnswer] = useState("");
   const [matches, setMatches] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<string[]>([]);
+  const [stopPrize, setStopPrize] = useState(0);
 
   useEffect(() => {
     if (bankTone === "gold") setBankAmount(total);
@@ -224,6 +230,7 @@ export default function App() {
     setAwardedThisTurn(false);
     setTypedAnswer("");
     setMatches({});
+    setSelected([]);
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
@@ -259,6 +266,7 @@ export default function App() {
     setAwardedThisTurn(false);
     setTypedAnswer("");
     setMatches({});
+    setSelected([]);
 
     if (!space) {
       showFinale(spaceIndex, nextTotal, nextLandings);
@@ -298,6 +306,7 @@ export default function App() {
     }
 
     if (space.kind === "property" && space.name) {
+      setStopPrize(nextLandings === 12 ? prizeForStop(nextLandings) : openingPrize(nextLandings, space.name, nextTotal));
       setTurn({ kind: "question", spaceIndex });
       return;
     }
@@ -358,7 +367,7 @@ export default function App() {
     setTurn({ kind: "busy" });
     const dice =
       rollCount < QUESTION_ROLLS
-        ? openingQuestionRoll(position)
+        ? openingQuestionRoll(position, landings === 9)
         : rollCount === QUESTION_ROLLS
           ? openingMysteryRoll(position)
           : randomDice();
@@ -391,10 +400,11 @@ export default function App() {
         : null;
   const currentMemory = turn.kind === "memory" ? memoryStopAt(turn.spaceIndex) : null;
   const currentPrize =
-    turn.kind === "surprise" ? surpriseQuestion.prize : turn.kind === "question" ? prizeForStop(landings) : 0;
+    turn.kind === "surprise" ? surpriseQuestion.prize : turn.kind === "question" ? stopPrize : 0;
 
   const choose = (choice: string) => {
     if (!currentQuestion || status === "right") return;
+    if (currentStop?.kind === "choice" && currentStop.answersPending) return;
     setPicked(choice);
     if (choice === currentQuestion.answer) {
       awardStop();
@@ -416,6 +426,20 @@ export default function App() {
     else setStatus("wrong");
   };
 
+  const toggleMulti = (label: string) => {
+    if (currentStop?.kind !== "multi" || status !== "ask") return;
+    setSelected((current) => (current.includes(label) ? current.filter((item) => item !== label) : [...current, label]));
+  };
+
+  const submitMulti = () => {
+    if (currentStop?.kind !== "multi" || status === "right") return;
+    const correct = currentStop.choices.filter((choice) => choice.correct).map((choice) => choice.label);
+    const pickedEveryCorrect = correct.every((label) => selected.includes(label));
+    const pickedWrong = currentStop.choices.some((choice) => !choice.correct && selected.includes(choice.label));
+    if (pickedEveryCorrect && !pickedWrong && selected.length === correct.length) awardStop();
+    else setStatus("wrong");
+  };
+
   const leaveQuestion = () => {
     if (landings >= MAX_LANDINGS) {
       showFinale(position, total, landings);
@@ -427,6 +451,7 @@ export default function App() {
     setAwardedThisTurn(false);
     setTypedAnswer("");
     setMatches({});
+    setSelected([]);
   };
 
   const awardStop = () => {
@@ -557,6 +582,9 @@ export default function App() {
           <p className="progress">{board[turn.spaceIndex]?.name}</p>
           <h1>{currentStop.prompt}</h1>
           <p className="amount-banner">Worth {money(currentPrize)}</p>
+          {currentStop.kind === "choice" && currentStop.answersPending && (
+            <p className="lead">Placeholder answers. Ezra will add the real choices later.</p>
+          )}
 
           {currentStop.kind === "choice" && (
             <div className="choices">
@@ -565,11 +593,22 @@ export default function App() {
                 if (picked === choice && status === "right") extra = " correct";
                 if (picked === choice && status === "wrong") extra = " wrong";
                 return (
-                  <button key={choice} className={`choice${extra}`} type="button" onClick={() => choose(choice)}>
+                  <button
+                    key={choice}
+                    className={`choice${extra}`}
+                    type="button"
+                    disabled={Boolean(currentStop.answersPending)}
+                    onClick={() => choose(choice)}
+                  >
                     {choice}
                   </button>
                 );
               })}
+              {currentStop.answersPending && status !== "right" && (
+                <button className="primary" type="button" data-testid="placeholder-continue" onClick={awardStop}>
+                  Continue
+                </button>
+              )}
             </div>
           )}
 
@@ -591,6 +630,37 @@ export default function App() {
                 Check
               </button>
             </form>
+          )}
+
+          {currentStop.kind === "multi" && (
+            <div className="choices">
+              {currentStop.choices.map((choice) => {
+                const on = selected.includes(choice.label);
+                let extra = "";
+                if (status === "right" && choice.correct) extra = " correct";
+                else if (status === "wrong" && on && choice.correct) extra = " correct";
+                else if (status === "wrong" && on && !choice.correct) extra = " wrong";
+                else if (on) extra = " picked";
+                const showNote = status === "wrong" && on && Boolean(choice.note);
+                return (
+                  <button
+                    key={choice.label}
+                    className={`choice${extra}`}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleMulti(choice.label)}
+                  >
+                    {choice.label}
+                    {showNote && <span className="choice-note">{choice.note}</span>}
+                  </button>
+                );
+              })}
+              {status === "ask" && (
+                <button className="primary" type="button" onClick={submitMulti}>
+                  Check
+                </button>
+              )}
+            </div>
           )}
 
           {currentStop.kind === "match" && status !== "right" && (
@@ -630,12 +700,18 @@ export default function App() {
             </button>
           )}
 
+          {currentStop.kind === "gift" && status !== "right" && (
+            <button className="primary" type="button" data-testid="gift-continue" onClick={awardStop}>
+              Continue
+            </button>
+          )}
+
           {status === "right" && (
             <>
               <p className="feedback good">
                 {landings === 12
                   ? `The bank is now ${money(finaleTotal)}.`
-                  : currentStop.kind === "fact"
+                  : currentStop.kind === "fact" || currentStop.kind === "gift"
                     ? `${money(currentPrize)} added.`
                     : `Yes! ${money(currentPrize)} added.`}
               </p>
@@ -656,6 +732,7 @@ export default function App() {
                     setPicked(null);
                     setTypedAnswer("");
                     setMatches({});
+                    setSelected([]);
                     setStatus("ask");
                   }}
                 >

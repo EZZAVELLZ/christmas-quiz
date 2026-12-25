@@ -32,11 +32,18 @@ export type PlaceStop =
       answer: string;
       thanks?: string;
       placeholder?: boolean;
+      answersPending?: boolean;
     }
   | { kind: "text"; prompt: string; answer: string }
   | { kind: "match"; prompt: string; pairs: { person: string; item: string }[] }
+  | {
+      kind: "multi";
+      prompt: string;
+      choices: { label: string; correct: boolean; note?: string }[];
+    }
   | { kind: "perform"; prompt: string }
-  | { kind: "fact"; prompt: string };
+  | { kind: "fact"; prompt: string }
+  | { kind: "gift"; prompt: string; prize: number };
 
 export const questions: Question[] = [
   {
@@ -141,11 +148,21 @@ export const questions: Question[] = [
 export const stopPrizes = [8.2, 15.65, 13.4, 24.15, 11.8, 19.55, 16.3, 27.1, 21.45, 32.05] as const;
 
 export const finaleTotal = 551;
+export const eveshamPrize = 25;
+export const jailBankTarget = Math.round(stopPrizes.reduce((sum, prize) => sum + prize, 0) * 100) / 100;
 
 export function prizeForStop(landing: number) {
   if (landing >= 1 && landing <= 10) return stopPrizes[landing - 1] ?? 0;
   if (landing === 12) return finaleTotal;
   return 0;
+}
+
+/** Evesham pays £25. The tenth opening stop then tops the bank up to the usual jail total. */
+export function openingPrize(landing: number, place: string, paidSoFar: number) {
+  if (landing < 1 || landing > 10) return 0;
+  if (place === "Evesham") return eveshamPrize;
+  if (landing === 10) return Math.round((jailBankTarget - paidSoFar) * 100) / 100;
+  return stopPrizes[landing - 1] ?? 0;
 }
 
 export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest" | "memory";
@@ -203,7 +220,7 @@ export const board: BoardSpace[] = [
   { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 9, color: "#f0d24a" },
   { name: "Alton Towers", shortName: "Alton Towers", kind: "property", questionId: 1, color: "#3f9a4a" },
   { name: "Montego Bay", shortName: "Montego Bay", kind: "property", questionId: 10, color: "#3f9a4a" },
-  { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 11, color: "#3f9a4a" },
+  { name: "Evesham", shortName: "Evesham", kind: "property", color: "#3f9a4a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Penns Lane Primary School", shortName: "Penns Lane Primary School", kind: "property", questionId: 12, color: "#3f9a4a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
@@ -327,6 +344,17 @@ const realStops: Record<string, PlaceStop> = {
     prompt:
       "Thank you for always looking out for me. Like when you would come to check up on me at playtimes even when you wouldn't let me know you were there.",
   },
+  "Handsworth college": {
+    kind: "fact",
+    prompt:
+      "We think it is very cool that you were a teacher and in many ways you still are. It's even cooler that you were helping people that are often overlooked in society, even going out of your way to help them outside of your working hours. A very special person.",
+  },
+  "Wacky Warehouse": {
+    kind: "choice",
+    prompt: "Ezra broke which bone on which limb at a wacky warehouse?",
+    choices: ["left wrist", "right elbow", "right thumb", "right wrist"],
+    answer: "left wrist",
+  },
   "Gunter Primary School": {
     kind: "choice",
     prompt: "What did Mica dress up as for her birthday party?",
@@ -384,6 +412,29 @@ const realStops: Record<string, PlaceStop> = {
     prompt: "What did we witness during our Christmas trip to Albufeira?",
     choices: ["car crash", "christmas carolling", "fireworks"],
     answer: "car crash",
+  },
+  "Alton Towers": {
+    kind: "choice",
+    prompt: "What is Nathaniel's favourite ride?",
+    choices: ["Placeholder 1", "Placeholder 2", "Placeholder 3", "Placeholder 4"],
+    answer: "",
+    answersPending: true,
+  },
+  Evesham: {
+    kind: "gift",
+    prompt: "Woohoo you're going on a boat trip, here's £25 in case you get stuck (whoops)",
+    prize: 25,
+  },
+  "Warwick Castle": {
+    kind: "multi",
+    prompt: "What activities can we do at Warwick Castle?",
+    choices: [
+      { label: "Ice skating", correct: true },
+      { label: "Bird show", correct: true },
+      { label: "Jousting on horse", correct: false, note: "that's dangerous" },
+      { label: "Execution", correct: false, note: "although would be good" },
+      { label: "Meet elves", correct: true },
+    ],
   },
 };
 
