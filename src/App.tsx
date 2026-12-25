@@ -27,7 +27,8 @@ type Turn =
   | { kind: "rescue" }
   | { kind: "rest"; spaceIndex: number };
 
-const STORAGE_KEY = "christmas-board-progress-v4";
+const PROGRESS_KEY = "christmas-board-progress-v4";
+const SESSION_KEY = "christmas-board-open";
 const MAX_LANDINGS = 12;
 const OPENING_ROLLS: [number, number][] = [
   [2, 3],
@@ -42,28 +43,22 @@ const JAIL_FAIL_ROLLS: [number, number][] = [
   [3, 5],
 ];
 
-type Saved = {
-  phase: Phase;
-  position: number;
-  total: number;
-  landings: number;
-  storyJailDone: boolean;
-};
-
-function loadSaved(): Saved | null {
+function openedThisSession() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Saved;
-    if (parsed.phase !== "welcome" && parsed.phase !== "play" && parsed.phase !== "finale") return null;
-    return parsed;
+    localStorage.removeItem(PROGRESS_KEY);
+    return sessionStorage.getItem(SESSION_KEY) === "1";
   } catch {
-    return null;
+    return false;
   }
 }
 
-function saveProgress(saved: Saved) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+function markOpened() {
+  try {
+    sessionStorage.setItem(SESSION_KEY, "1");
+    localStorage.removeItem(PROGRESS_KEY);
+  } catch {
+    // A refresh still starts from the initial state if storage is unavailable.
+  }
 }
 
 function wait(ms: number) {
@@ -148,15 +143,14 @@ function Confetti() {
 }
 
 export default function App() {
-  const saved = loadSaved();
-  const [phase, setPhase] = useState<Phase>(saved?.phase === "finale" ? "finale" : "welcome");
-  const [position, setPosition] = useState(saved?.phase === "play" ? saved.position : 0);
-  const [total, setTotal] = useState(saved?.total ?? 0);
-  const [landings, setLandings] = useState(saved?.phase === "play" ? saved.landings : 0);
+  const [phase, setPhase] = useState<Phase>(() => (openedThisSession() ? "play" : "welcome"));
+  const [position, setPosition] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [landings, setLandings] = useState(0);
   const [rollCount, setRollCount] = useState(0);
   const [jailFails, setJailFails] = useState(0);
   const [storyJail, setStoryJail] = useState(false);
-  const [storyJailDone, setStoryJailDone] = useState(saved?.phase === "play" ? Boolean(saved.storyJailDone) : false);
+  const [storyJailDone, setStoryJailDone] = useState(false);
   const [turn, setTurn] = useState<Turn>({ kind: "ready" });
   const [lastRoll, setLastRoll] = useState<[number, number] | null>(null);
   const [dieSpots, setDieSpots] = useState(randomDieSpots);
@@ -165,28 +159,12 @@ export default function App() {
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<"ask" | "right" | "wrong">("ask");
   const [awardedThisTurn, setAwardedThisTurn] = useState(false);
-  const resume = saved?.phase === "play";
-
-  const persist = (next: Partial<Saved> & { phase: Phase }) => {
-    saveProgress({
-      phase: next.phase,
-      position: next.position ?? position,
-      total: next.total ?? total,
-      landings: next.landings ?? landings,
-      storyJailDone: next.storyJailDone ?? storyJailDone,
-    });
-  };
-
-  const start = (fresh: boolean) => {
-    if (fresh) {
-      setPosition(0);
-      setTotal(0);
-      setLandings(0);
-      setStoryJailDone(false);
-      persist({ phase: "play", position: 0, total: 0, landings: 0, storyJailDone: false });
-    } else {
-      persist({ phase: "play" });
-    }
+  const start = () => {
+    markOpened();
+    setPosition(0);
+    setTotal(0);
+    setLandings(0);
+    setStoryJailDone(false);
     setTurn({ kind: "ready" });
     setLastRoll(null);
     setStatusNote(undefined);
@@ -196,13 +174,14 @@ export default function App() {
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
-    if (fresh) setStoryJailDone(false);
     setPhase("play");
   };
 
   const showFinale = (nextPosition: number, nextTotal: number, nextLandings: number) => {
+    setPosition(nextPosition);
+    setTotal(nextTotal);
+    setLandings(nextLandings);
     setPhase("finale");
-    persist({ phase: "finale", position: nextPosition, total: nextTotal, landings: nextLandings });
   };
 
   const landOn = (spaceIndex: number, nextLandings: number, nextTotal: number) => {
@@ -224,7 +203,6 @@ export default function App() {
         return;
       }
       setTurn(storyJailDone ? { kind: "surprise" } : { kind: "mystery" });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
 
@@ -234,13 +212,11 @@ export default function App() {
         return;
       }
       setTurn({ kind: "surprise" });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
 
     if (space.kind === "memory") {
       setTurn({ kind: "memory", spaceIndex });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
 
@@ -248,13 +224,11 @@ export default function App() {
       const awarded = nextTotal + disneylandParis.prize;
       setTotal(awarded);
       setTurn({ kind: "paris" });
-      persist({ phase: "play", position: spaceIndex, total: awarded, landings: nextLandings });
       return;
     }
 
     if (space.kind === "property" && space.questionId) {
       setTurn({ kind: "question", spaceIndex });
-      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
 
@@ -264,7 +238,6 @@ export default function App() {
     }
 
     setTurn({ kind: "rest", spaceIndex });
-    persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
   };
 
   const animateRoll = async (finalDice: [number, number]) => {
@@ -342,7 +315,6 @@ export default function App() {
         const nextTotal = total + currentQuestion.prize;
         setTotal(nextTotal);
         setAwardedThisTurn(true);
-        persist({ phase: "play", total: nextTotal });
       }
     } else {
       setStatus("wrong");
@@ -355,7 +327,6 @@ export default function App() {
       return;
     }
     setTurn({ kind: "ready" });
-    persist({ phase: "play", position, total, landings });
     setPicked(null);
     setStatus("ask");
     setAwardedThisTurn(false);
@@ -364,7 +335,6 @@ export default function App() {
   const sendToJail = async () => {
     setTurn({ kind: "busy" });
     setPosition(jailIndex);
-    persist({ phase: "play", position: jailIndex });
     await wait(350);
     setJailFails(0);
     setStoryJail(rollCount === 5);
@@ -381,7 +351,6 @@ export default function App() {
     setStatusNote("Broken out");
     setStoryJailDone(true);
     landOn(next, landings + 1, total);
-    persist({ phase: "play", storyJailDone: true });
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
@@ -532,20 +501,9 @@ export default function App() {
             <h1>Merry Christmas, {gift.forWhom}</h1>
             <p className="lead">{copy.welcomeLead}</p>
             <p className="lead">Questions, amounts, and board names are placeholders for now, ready for the real family facts.</p>
-            {resume ? (
-              <>
-                <button className="primary" type="button" onClick={() => start(false)}>
-                  Continue your gift
-                </button>
-                <button className="secondary" type="button" onClick={() => start(true)}>
-                  Start again
-                </button>
-              </>
-            ) : (
-              <button className="primary" type="button" onClick={() => start(true)}>
-                Open your gift
-              </button>
-            )}
+            <button className="primary" type="button" onClick={() => start()}>
+              Open your gift
+            </button>
           </section>
         </main>
       )}
@@ -609,7 +567,6 @@ export default function App() {
                 setPosition(0);
                 setTotal(0);
                 setLandings(0);
-                persist({ phase: "welcome", position: 0, total: 0, landings: 0 });
               }}
             >
               Play again
