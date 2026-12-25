@@ -1,0 +1,374 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@600;700;800&display=swap");
+
+:root {
+  --green: #143528;
+  --green-deep: #0d241b;
+  --cream: #fff6e8;
+  --paper: #fffdf8;
+  --ink: #2a2118;
+  --muted: #5c4d3e;
+  --red: #b4232c;
+  --red-deep: #8c1820;
+  --gold: #d4a017;
+  --gold-soft: #f3d27a;
+  --good: #1f7a45;
+  --shadow: 0 18px 40px rgba(8, 20, 14, 0.28);
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--green-deep);
+  line-height: 1.45;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(212, 160, 23, 0.22), transparent 28%),
+    radial-gradient(circle at 88% 0%, rgba(180, 35, 44, 0.2), transparent 26%),
+    linear-gradient(180deg, #1b4332 0%, var(--green-deep) 55%, #08140f 100%);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Fraunces", Georgia, serif;
+  margin: 0 0 0.4em;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0 0 0.8em;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100dvh;
+  padding: 12px 12px 28px;
+  overflow-x: hidden;
+}
+
+.snow {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.flake {
+  position: absolute;
+  top: -8%;
+  color: rgba(255, 255, 255, 0.7);
+  opacity: 0.7;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(115vh);
+  }
+}
+
+.topbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 auto 14px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 246, 232, 0.94);
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.prize-pill {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: #143528;
+  color: var(--gold-soft);
+}
+
+.prize-pill span {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #d7e6dc;
+}
+
+.prize-pill strong {
+  font-size: 1.25rem;
+}
+
+.card {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 22px 18px 24px;
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  border: 3px solid rgba(212, 160, 23, 0.45);
+}
+
+.kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e2b8;
+  color: #6a4a08;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.amount-banner {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #143528;
+  color: var(--gold-soft);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+.choice,
+.primary,
+.secondary,
+.pad button {
+  min-height: 56px;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.choice {
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  background: #f4ead8;
+  color: var(--ink);
+  border: 2px solid #e2d0b0;
+  font-size: 1.08rem;
+}
+
+.choice:hover,
+.choice:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.choice.correct {
+  background: #d9f2e2;
+  border-color: var(--good);
+}
+
+.choice.wrong {
+  background: #f8d9d6;
+  border-color: var(--red);
+}
+
+.primary {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--red);
+  color: white;
+  font-size: 1.15rem;
+  box-shadow: 0 8px 0 var(--red-deep);
+}
+
+.primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 5px 0 var(--red-deep);
+}
+
+.primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.secondary {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 16px;
+  background: #efe4d0;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.row-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-weight: 800;
+}
+
+.feedback.good {
+  background: #d9f2e2;
+  color: #145c32;
+}
+
+.feedback.kind {
+  background: #f8e6c8;
+  color: #6a4310;
+}
+
+.progress {
+  color: var(--muted);
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: min(58vh, 420px);
+  margin: 8px auto 12px;
+  border-radius: 18px;
+  background: #10281d;
+  touch-action: none;
+  object-fit: contain;
+}
+
+.coin-canvas {
+  max-width: 360px;
+  max-height: min(52vh, 400px);
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: 72px 72px 72px;
+  grid-template-rows: 64px 64px;
+  gap: 8px;
+  justify-content: center;
+  margin: 8px 0 4px;
+}
+
+.pad button {
+  background: #143528;
+  color: var(--gold-soft);
+  font-size: 1.4rem;
+}
+
+.pad .up {
+  grid-column: 2;
+}
+
+.pad .left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.pad .down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.pad .right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.finale {
+  text-align: center;
+  overflow: hidden;
+}
+
+.finale .total {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(2.4rem, 10vw, 3.6rem);
+  color: var(--red);
+  margin: 8px 0 12px;
+}
+
+.confetti {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.confetti i {
+  position: absolute;
+  top: -12px;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall 2.8s ease-in forwards;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(520px) rotate(240deg);
+    opacity: 0.15;
+  }
+}
+
+.welcome-tree {
+  font-size: 3rem;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+@media (min-width: 720px) {
+  .app-shell {
+    padding-top: 24px;
+  }
+
+  .card {
+    padding: 28px 28px 30px;
+  }
+}
