@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Board, Die } from "./Board";
+import { Board, Die, TOKEN_HOP_MS } from "./Board";
 import {
   board,
   copy,
@@ -333,6 +333,7 @@ export default function App() {
         setJailFails(0);
         const next = nextPropertyIndex(jailIndex);
         const nextLandings = landings + 1;
+        await moveToken(jailIndex, next);
         landOn(next, nextLandings, total);
         return;
       }
@@ -363,13 +364,19 @@ export default function App() {
     setRollCount((count) => count + 1);
     setStatusNote(undefined);
     const steps = dice[0] + dice[1];
-    let cursor = position;
-    for (let step = 1; step <= steps; step += 1) {
-      cursor = (position + step) % board.length;
-      setPosition(cursor);
-      await wait(140);
-    }
+    const cursor = await moveToken(position, (position + steps) % board.length);
     landOn(cursor, landings + 1, total);
+  };
+
+  const moveToken = async (from: number, to: number) => {
+    let cursor = from;
+    const steps = (to - from + board.length) % board.length;
+    for (let step = 1; step <= steps; step += 1) {
+      cursor = (from + step) % board.length;
+      setPosition(cursor);
+      await wait(TOKEN_HOP_MS + 40);
+    }
+    return cursor;
   };
 
   const currentStop =
@@ -431,8 +438,13 @@ export default function App() {
 
   const sendToJail = async () => {
     setTurn({ kind: "busy" });
-    setPosition(jailIndex);
-    await wait(350);
+    const jailSteps = (jailIndex - position + board.length) % board.length;
+    if (jailSteps > 0 && jailSteps <= 12) {
+      await moveToken(position, jailIndex);
+    } else {
+      setPosition(jailIndex);
+      await wait(jailSteps === 0 ? 40 : TOKEN_HOP_MS + 40);
+    }
     setJailFails(0);
     setStoryJail(rollCount === STORY_JAIL_ROLL);
     setStatusNote("In jail");
@@ -464,10 +476,13 @@ export default function App() {
       showFinale(next, total, landings);
       return;
     }
+    setTurn({ kind: "busy" });
     setStatusNote("Broken out");
     setStoryJailDone(true);
     setBankTone("gold");
-    landOn(next, landings + 1, total);
+    void moveToken(position, next).then(() => {
+      landOn(next, landings + 1, total);
+    });
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";

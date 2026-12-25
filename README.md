@@ -8,7 +8,7 @@ All questions, answers, prizes, board names, and jail copy live in [`src/data/qu
 
 - Place questions live in `stopForPlace`. Places without a finished question still use the placeholder prompts.
 - Newquay is the board spelling. Kingsbury girls school asks for Roberta. Penns Lane asks for Tina Turner as a typed answer, and capital letters do not matter. Tamworth asks which country the exchange student swap was in, and the answer is France. Gunter Primary School marks Peter Pan as correct. The Albufiera space asks what the family witnessed in Albufeira, and car crash is correct.
-- The board token is the cut-out player picture in `public/player-marker.png`.
+- The board token is the cut-out player picture in `public/player-marker.png`. It hops once onto each space as Mum moves, instead of sliding.
 - Throwback photos are not on the board yet.
 - Sunshine Kids Club, Scouts, 50p stall, Cat Distribution Centre, Alton Towers, Warwick Castle, and Mediterranean Cruise are question places. Mediterranean Cruise shows a boat. Alton Towers is the bottom-right corner. St Dominics and Haven are not on the board. Each remaining place appears once.
 - A correct answer on the first ten question stops pays the matching amount in `stopPrizes`. Those amounts are small and uneven, and they sum to £189.65, so the bank is about £190 when Mum goes to jail on turn 11. After the helicopter restores that bank, the next landing is Hawkesyard road. A correct Hawkesyard answer sets the bank to £551 rather than adding £551 on top. The story path does not land on Memory Lane or Disneyland Paris before the finale. Memory Lane and the surprise question pay £0. Disneyland Paris pays £50 if it is landed on outside that story path.
