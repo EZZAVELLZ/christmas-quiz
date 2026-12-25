@@ -143,7 +143,7 @@ export type BoardSpace = {
  * The first mystery sends Mum to jail. Later jail trips ask a surprise question.
  * Memory Lane stops sit on spaces 5, 15, 25, and 35, where stations sit on a Monopoly board.
  * Tamworth and Albufiera moved one space on so those place names stay on the board.
- * Repeated place spaces also hold St Martins rag market, Handsworth college, and Kingsbury girls school.
+ * Repeated place spaces also hold Pete's sew good, Handsworth college, and Kingsbury girls school.
  */
 export const board: BoardSpace[] = [
   { name: "Start", shortName: "Start", kind: "start" },
@@ -177,7 +177,7 @@ export const board: BoardSpace[] = [
   { name: "Haven", shortName: "Haven", kind: "property", questionId: 8, color: "#f0d24a" },
   { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 9, color: "#f0d24a" },
   { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "rest" },
-  { name: "St Martins rag market", shortName: "St Martins rag market", kind: "property", questionId: 10, color: "#3f9a4a" },
+  { name: "Pete's sew good", shortName: "Pete's sew good", kind: "property", questionId: 10, color: "#3f9a4a" },
   { name: "Handsworth college", shortName: "Handsworth college", kind: "property", questionId: 11, color: "#3f9a4a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 12, color: "#3f9a4a" },
