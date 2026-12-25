@@ -136,56 +136,56 @@ export type BoardSpace = {
 /**
  * 40 spaces, 11 along each side including the corners.
  * Clockwise from Start at the bottom-left.
- * Place names are spelled as Ezra wrote them. The 22 names repeat to fill the
- * property spaces and the two rest corners. Start, Jail, and mystery gifts stay
- * as non-place spaces.
+ * Place names are spelled as Ezra wrote them. Each place appears once, and the
+ * order is mixed. Duplicate spaces stay blank for now.
+ * City Hospital and Good Hope Hospital are not board spaces. Memory Lane still
+ * names them.
+ * Start, Jail, and mystery gifts stay as non-place spaces.
  * Property spaces use questionId to pick a question from the list above.
  * The first mystery sends Mum to jail. Later jail trips ask a surprise question.
  * Memory Lane stops sit on spaces 5, 15, 25, and 35, where stations sit on a Monopoly board.
- * Tamworth and Albufiera moved one space on so those place names stay on the board.
- * Repeated place spaces also hold Pete's sew good, Handsworth college, and Kingsbury girls school.
  */
 export const board: BoardSpace[] = [
   { name: "Start", shortName: "Start", kind: "start" },
-  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 1, color: "#8d4b32" },
-  { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 2, color: "#8d4b32" },
+  { name: "Crete", shortName: "Crete", kind: "property", questionId: 1, color: "#8d4b32" },
+  { name: "Pete's sew good", shortName: "Pete's sew good", kind: "property", questionId: 2, color: "#8d4b32" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "St Dominics", shortName: "St Dominics", kind: "property", questionId: 3, color: "#7ec8e3" },
+  { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 3, color: "#7ec8e3" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "City Hospital", shortName: "City Hospital", kind: "property", questionId: 5, color: "#7ec8e3" },
-  { name: "Good Hope Hospital", shortName: "Good Hope Hospital", kind: "property", questionId: 6, color: "#7ec8e3" },
-  { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 7, color: "#7ec8e3" },
+  { name: "", shortName: "", kind: "rest" },
+  { name: "", shortName: "", kind: "rest" },
+  { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 7, color: "#7ec8e3" },
   { name: "Jail", shortName: "Jail", kind: "jail" },
-  { name: "Yenton Primary School", shortName: "Yenton Primary School", kind: "property", questionId: 8, color: "#c4519a" },
-  { name: "Gunter Primary School", shortName: "Gunter Primary School", kind: "property", questionId: 9, color: "#c4519a" },
+  { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#c4519a" },
+  { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Penns Lane Primary School", shortName: "Penns Lane Primary School", kind: "property", questionId: 10, color: "#c4519a" },
+  { name: "Haven", shortName: "Haven", kind: "property", questionId: 10, color: "#c4519a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
-  { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 11, color: "#e08a2c" },
-  { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 12, color: "#e08a2c" },
-  { name: "Brownies", shortName: "Brownies", kind: "property", questionId: 1, color: "#e08a2c" },
-  { name: "Wacky Warehouse", shortName: "Wacky Warehouse", kind: "property", questionId: 2, color: "#e08a2c" },
+  { name: "Yenton Primary School", shortName: "Yenton Primary School", kind: "property", questionId: 11, color: "#e08a2c" },
+  { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 12, color: "#e08a2c" },
+  { name: "Gunter Primary School", shortName: "Gunter Primary School", kind: "property", questionId: 1, color: "#e08a2c" },
+  { name: "Cyprus", shortName: "Cyprus", kind: "property", questionId: 2, color: "#e08a2c" },
   { name: "Disneyland Paris", shortName: "Disneyland Paris", kind: "rest" },
-  { name: "Montego Bay", shortName: "Montego Bay", kind: "property", questionId: 3, color: "#d64545" },
-  { name: "Cyprus", shortName: "Cyprus", kind: "property", questionId: 4, color: "#d64545" },
+  { name: "Brownies", shortName: "Brownies", kind: "property", questionId: 3, color: "#d64545" },
+  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "property", questionId: 4, color: "#d64545" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Crete", shortName: "Crete", kind: "property", questionId: 5, color: "#d64545" },
+  { name: "Handsworth college", shortName: "Handsworth college", kind: "property", questionId: 5, color: "#d64545" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
-  { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 6, color: "#f0d24a" },
+  { name: "Wacky Warehouse", shortName: "Wacky Warehouse", kind: "property", questionId: 6, color: "#f0d24a" },
   { name: "Butlins", shortName: "Butlins", kind: "property", questionId: 7, color: "#f0d24a" },
-  { name: "Haven", shortName: "Haven", kind: "property", questionId: 8, color: "#f0d24a" },
-  { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 9, color: "#f0d24a" },
-  { name: "Hawkesyard road", shortName: "Hawkesyard road", kind: "rest" },
-  { name: "Pete's sew good", shortName: "Pete's sew good", kind: "property", questionId: 10, color: "#3f9a4a" },
-  { name: "Handsworth college", shortName: "Handsworth college", kind: "property", questionId: 11, color: "#3f9a4a" },
+  { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 8, color: "#f0d24a" },
+  { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 9, color: "#f0d24a" },
+  { name: "", shortName: "", kind: "rest" },
+  { name: "Montego Bay", shortName: "Montego Bay", kind: "property", questionId: 10, color: "#3f9a4a" },
+  { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 11, color: "#3f9a4a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 12, color: "#3f9a4a" },
+  { name: "Penns Lane Primary School", shortName: "Penns Lane Primary School", kind: "property", questionId: 12, color: "#3f9a4a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 2, color: "#2f6fbf" },
-  { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 3, color: "#2f6fbf" },
-  { name: "Yenton Primary School", shortName: "Yenton Primary School", kind: "property", questionId: 4, color: "#2f6fbf" },
+  { name: "St Dominics", shortName: "St Dominics", kind: "property", questionId: 2, color: "#2f6fbf" },
+  { name: "", shortName: "", kind: "rest" },
+  { name: "", shortName: "", kind: "rest" },
 ];
 
 export const jailIndex = board.findIndex((space) => space.kind === "jail");
