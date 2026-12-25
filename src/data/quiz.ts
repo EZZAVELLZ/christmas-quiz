@@ -330,7 +330,7 @@ const realStops: Record<string, PlaceStop> = {
     kind: "choice",
     prompt: "What did Mica dress up as for her birthday party?",
     choices: ["Cat", "Clown", "Peter Pan", "Princess"],
-    answer: "Cat",
+    answer: "Peter Pan",
   },
   "Pete's sew good": {
     kind: "choice",

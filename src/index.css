@@ -700,17 +700,15 @@ p {
 
 .token {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  right: 1px;
+  bottom: 1px;
   z-index: 3;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #b4232c;
-  color: #fff6e8;
-  font-size: 0.5rem;
-  line-height: 12px;
-  text-align: center;
+  width: auto;
+  height: clamp(28px, 5.2vw, 48px);
+  background: none;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px #fffaf2) drop-shadow(0 1px 1px rgba(28, 20, 12, 0.4));
 }
 
 .board-center {
@@ -1056,6 +1054,12 @@ p {
   }
 }
 
+@media (max-width: 760px) {
+  .token {
+    height: 32px;
+  }
+}
+
 @media (max-width: 560px) {
   .space-name {
     font-size: 7px;
@@ -1094,6 +1098,10 @@ p {
   .start-arrow {
     height: 16px;
     width: 6px;
+  }
+
+  .token {
+    height: 28px;
   }
 
   .roll-button {
