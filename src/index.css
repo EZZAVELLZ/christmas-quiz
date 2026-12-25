@@ -514,6 +514,39 @@ p {
   background: #f7f3ea;
 }
 
+.kind-memory {
+  background: #f4efe2;
+}
+
+.space-memory {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 42%;
+  height: 28%;
+  margin-bottom: 2px;
+  border: 2px solid #8c1820;
+  border-radius: 3px;
+  background:
+    linear-gradient(#8c1820, #8c1820) 50% 62% / 46% 3px no-repeat,
+    #fffdf8;
+}
+
+.memory-date {
+  margin: 0 0 4px;
+  font-weight: 800;
+  color: #6a4a08;
+}
+
+.memory-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 6px 0;
+  border-radius: 10px;
+  background: #f4ead8;
+}
+
 .start-arrow {
   position: relative;
   z-index: 1;
@@ -874,6 +907,11 @@ p {
 
   .kind-mystery .space-prize {
     font-size: 1rem;
+  }
+
+  .space-memory {
+    width: 36%;
+    height: 22%;
   }
 
   .jail-bars {

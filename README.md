@@ -11,6 +11,8 @@ All questions, answers, prizes, board names, and jail copy live in [`src/data/qu
 - Give each question a prize amount. Different questions can pay different amounts.
 - Children are currently named `Child 1`, `Child 2`, `Child 3`, and `Ezra`.
 - The fifth roll lands on a mystery gift and sends Mum to jail. She needs a double to leave, misses three times, then Child 1, Child 2, Child 3, and Ezra break her out by helicopter.
+- After that first jail visit, a later mystery or jail landing asks the surprise question in `surpriseQuestion`.
+- Memory Lane stops are board spaces 5, 15, 25, and 35. Each stop in `memoryStops` shows a hospital name and date. Leave `image` empty to keep the placeholder, or put a picture in `public/` and set `image` to that filename.
 
 ## Run locally
 

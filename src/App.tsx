@@ -5,9 +5,12 @@ import {
   copy,
   gift,
   jailIndex,
+  memoryImageSrc,
+  memoryStopAt,
   money,
   nextPropertyIndex,
   questionById,
+  surpriseQuestion,
 } from "./data/quiz";
 
 type Phase = "welcome" | "play" | "finale";
@@ -15,12 +18,14 @@ type Turn =
   | { kind: "ready" }
   | { kind: "busy" }
   | { kind: "question"; spaceIndex: number }
+  | { kind: "surprise" }
+  | { kind: "memory"; spaceIndex: number }
   | { kind: "mystery" }
   | { kind: "jail" }
   | { kind: "rescue" }
   | { kind: "rest"; spaceIndex: number };
 
-const STORAGE_KEY = "christmas-board-progress-v3";
+const STORAGE_KEY = "christmas-board-progress-v4";
 const MAX_LANDINGS = 12;
 const OPENING_ROLLS: [number, number][] = [
   [2, 3],
@@ -40,6 +45,7 @@ type Saved = {
   position: number;
   total: number;
   landings: number;
+  storyJailDone: boolean;
 };
 
 function loadSaved(): Saved | null {
@@ -133,6 +139,7 @@ export default function App() {
   const [rollCount, setRollCount] = useState(0);
   const [jailFails, setJailFails] = useState(0);
   const [storyJail, setStoryJail] = useState(false);
+  const [storyJailDone, setStoryJailDone] = useState(saved?.phase === "play" ? Boolean(saved.storyJailDone) : false);
   const [turn, setTurn] = useState<Turn>({ kind: "ready" });
   const [lastRoll, setLastRoll] = useState<[number, number] | null>(null);
   const [rolling, setRolling] = useState(false);
@@ -148,6 +155,7 @@ export default function App() {
       position: next.position ?? position,
       total: next.total ?? total,
       landings: next.landings ?? landings,
+      storyJailDone: next.storyJailDone ?? storyJailDone,
     });
   };
 
@@ -156,7 +164,8 @@ export default function App() {
       setPosition(0);
       setTotal(0);
       setLandings(0);
-      persist({ phase: "play", position: 0, total: 0, landings: 0 });
+      setStoryJailDone(false);
+      persist({ phase: "play", position: 0, total: 0, landings: 0, storyJailDone: false });
     } else {
       persist({ phase: "play" });
     }
@@ -169,6 +178,7 @@ export default function App() {
     setRollCount(0);
     setJailFails(0);
     setStoryJail(false);
+    if (fresh) setStoryJailDone(false);
     setPhase("play");
   };
 
@@ -195,7 +205,23 @@ export default function App() {
         showFinale(spaceIndex, nextTotal, nextLandings);
         return;
       }
-      setTurn({ kind: "mystery" });
+      setTurn(storyJailDone ? { kind: "surprise" } : { kind: "mystery" });
+      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
+      return;
+    }
+
+    if (space.kind === "jail" && storyJailDone) {
+      if (nextLandings >= MAX_LANDINGS) {
+        showFinale(spaceIndex, nextTotal, nextLandings);
+        return;
+      }
+      setTurn({ kind: "surprise" });
+      persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
+      return;
+    }
+
+    if (space.kind === "memory") {
+      setTurn({ kind: "memory", spaceIndex });
       persist({ phase: "play", position: spaceIndex, total: nextTotal, landings: nextLandings });
       return;
     }
@@ -273,7 +299,12 @@ export default function App() {
   };
 
   const currentQuestion =
-    turn.kind === "question" ? questionById(board[turn.spaceIndex]?.questionId ?? 0) : null;
+    turn.kind === "question"
+      ? questionById(board[turn.spaceIndex]?.questionId ?? 0)
+      : turn.kind === "surprise"
+        ? surpriseQuestion
+        : null;
+  const currentMemory = turn.kind === "memory" ? memoryStopAt(turn.spaceIndex) : null;
 
   const choose = (choice: string) => {
     if (!currentQuestion || status === "right") return;
@@ -321,19 +352,26 @@ export default function App() {
       return;
     }
     setStatusNote("Broken out");
+    setStoryJailDone(true);
     landOn(next, landings + 1, total);
+    persist({ phase: "play", storyJailDone: true });
   };
 
   const canRoll = turn.kind === "ready" || turn.kind === "rest" || turn.kind === "jail";
   const showPanel =
-    turn.kind === "question" || turn.kind === "mystery" || turn.kind === "jail" || turn.kind === "rescue";
+    turn.kind === "question" ||
+    turn.kind === "surprise" ||
+    turn.kind === "memory" ||
+    turn.kind === "mystery" ||
+    turn.kind === "jail" ||
+    turn.kind === "rescue";
 
   const eventPanel = (
     <>
-      {turn.kind === "question" && currentQuestion && (
+      {(turn.kind === "question" || turn.kind === "surprise") && currentQuestion && (
         <>
-          <p className="progress">{board[turn.spaceIndex]?.name}</p>
-          <p className="kicker">About {currentQuestion.child}</p>
+          <p className="progress">{turn.kind === "surprise" ? "Surprise question" : board[turn.spaceIndex]?.name}</p>
+          <p className="kicker">{turn.kind === "surprise" ? "Later jail visit" : `About ${currentQuestion.child}`}</p>
           <h1>{currentQuestion.prompt}</h1>
           <p className="amount-banner">Worth {money(currentQuestion.prize)}</p>
           <div className="choices">
@@ -377,6 +415,18 @@ export default function App() {
             </>
           )}
         </>
+      )}
+
+      {turn.kind === "memory" && currentMemory && (
+        <div data-testid="memory-lane">
+          <p className="kicker">Memory Lane</p>
+          <h1>{currentMemory.place}</h1>
+          <p className="memory-date">{currentMemory.date}</p>
+          <img className="memory-picture" src={memoryImageSrc(currentMemory.image)} alt="Memory Lane picture slot" />
+          <button className="primary" type="button" onClick={leaveQuestion}>
+            Continue
+          </button>
+        </div>
       )}
 
       {turn.kind === "mystery" && (

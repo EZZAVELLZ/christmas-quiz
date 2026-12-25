@@ -123,7 +123,7 @@ export const questions: Question[] = [
   },
 ];
 
-export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest";
+export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest" | "memory";
 
 export type BoardSpace = {
   name: string;
@@ -140,7 +140,9 @@ export type BoardSpace = {
  * property spaces and the two rest corners. Start, Jail, and mystery gifts stay
  * as non-place spaces.
  * Property spaces use questionId to pick a question from the list above.
- * Mystery spaces send Mum to jail.
+ * The first mystery sends Mum to jail. Later jail trips ask a surprise question.
+ * Memory Lane stops sit on spaces 5, 15, 25, and 35, where stations sit on a Monopoly board.
+ * Tamworth and Albufiera moved one space on so those place names stay on the board.
  */
 export const board: BoardSpace[] = [
   { name: "Start", shortName: "Start", kind: "start" },
@@ -148,7 +150,7 @@ export const board: BoardSpace[] = [
   { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 2, color: "#8d4b32" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "St Dominics", shortName: "St Dominics", kind: "property", questionId: 3, color: "#7ec8e3" },
-  { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 4, color: "#7ec8e3" },
+  { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "City Hospital", shortName: "City Hospital", kind: "property", questionId: 5, color: "#7ec8e3" },
   { name: "Good Hope Hospital", shortName: "Good Hope Hospital", kind: "property", questionId: 6, color: "#7ec8e3" },
@@ -158,8 +160,8 @@ export const board: BoardSpace[] = [
   { name: "Gunter Primary School", shortName: "Gunter Primary School", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Penns Lane Primary School", shortName: "Penns Lane Primary School", kind: "property", questionId: 10, color: "#c4519a" },
+  { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 11, color: "#e08a2c" },
-  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 12, color: "#e08a2c" },
   { name: "Brownies", shortName: "Brownies", kind: "property", questionId: 1, color: "#e08a2c" },
   { name: "Wacky Warehouse", shortName: "Wacky Warehouse", kind: "property", questionId: 2, color: "#e08a2c" },
@@ -168,8 +170,8 @@ export const board: BoardSpace[] = [
   { name: "Cyprus", shortName: "Cyprus", kind: "property", questionId: 4, color: "#d64545" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Crete", shortName: "Crete", kind: "property", questionId: 5, color: "#d64545" },
+  { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 6, color: "#f0d24a" },
-  { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Butlins", shortName: "Butlins", kind: "property", questionId: 7, color: "#f0d24a" },
   { name: "Haven", shortName: "Haven", kind: "property", questionId: 8, color: "#f0d24a" },
   { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 9, color: "#f0d24a" },
@@ -178,7 +180,7 @@ export const board: BoardSpace[] = [
   { name: "St Dominics", shortName: "St Dominics", kind: "property", questionId: 11, color: "#3f9a4a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 12, color: "#3f9a4a" },
-  { name: "City Hospital", shortName: "City Hospital", kind: "property", questionId: 1, color: "#2f6fbf" },
+  { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Good Hope Hospital", shortName: "Good Hope Hospital", kind: "property", questionId: 2, color: "#2f6fbf" },
   { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 3, color: "#2f6fbf" },
@@ -187,9 +189,56 @@ export const board: BoardSpace[] = [
 
 export const jailIndex = board.findIndex((space) => space.kind === "jail");
 
+/** Leave image empty to show the placeholder. To use a real picture later, put the file in public/ and set image to that filename. */
+export const memoryStops = [
+  {
+    index: 5,
+    image: "",
+    place: "City Hospital",
+    date: "17/08/1997",
+  },
+  {
+    index: 15,
+    image: "",
+    place: "Good Hope Hospital",
+    date: "28/04/1999",
+  },
+  {
+    index: 25,
+    image: "",
+    place: "Good Hope Hospital",
+    date: "10/12/2004",
+  },
+  {
+    index: 35,
+    image: "",
+    place: "Good Hope Hospital",
+    date: "07/03/2013",
+  },
+] as const;
+
+export const surpriseQuestion: Question = {
+  id: 100,
+  child: "Ezra",
+  prompt: "Placeholder surprise: which child is named Ezra?",
+  choices: ["Child 1", "Child 2", "Child 3", "Ezra"],
+  answer: "Ezra",
+  prize: 15,
+};
+
+export function memoryStopAt(index: number) {
+  return memoryStops.find((stop) => stop.index === index);
+}
+
+export function memoryImageSrc(image: string) {
+  if (!image) return `${import.meta.env.BASE_URL}memory-placeholder.svg`;
+  if (image.startsWith("http") || image.startsWith("/")) return image;
+  return `${import.meta.env.BASE_URL}${image}`;
+}
+
 export const copy = {
   welcomeLead:
-    "Roll two dice, travel the Christmas board, and answer a question on each property. Right answers add money. A mystery gift can send you to jail.",
+    "Roll two dice, travel the Christmas board, and answer a question on each property. Right answers add money. The first mystery gift sends you to jail. Later jail trips ask a surprise question. Memory Lane stops show a picture.",
   mysteryTitle: "Mystery prize!",
   mysteryLead: "You unwrap the parcel… and it is a one-way ticket to jail.",
   jailTitle: "You're in jail",
