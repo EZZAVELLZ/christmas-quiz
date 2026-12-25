@@ -364,6 +364,23 @@ p {
   border-color: var(--red);
 }
 
+.choice.picked {
+  background: #fff4d6;
+  border-color: var(--gold);
+}
+
+.choice:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.choice-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .primary {
   width: 100%;
   margin-top: 12px;
