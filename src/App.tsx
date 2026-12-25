@@ -10,6 +10,7 @@ import {
   memoryStopAt,
   money,
   nextPropertyIndex,
+  prizeForStop,
   questionById,
   surpriseQuestion,
 } from "./data/quiz";
@@ -273,6 +274,8 @@ export default function App() {
     }
 
     if (space.kind === "memory") {
+      const awarded = nextTotal + (memoryStopAt(spaceIndex)?.prize ?? 0);
+      setTotal(awarded);
       setTurn({ kind: "memory", spaceIndex });
       return;
     }
@@ -368,6 +371,8 @@ export default function App() {
         ? surpriseQuestion
         : null;
   const currentMemory = turn.kind === "memory" ? memoryStopAt(turn.spaceIndex) : null;
+  const currentPrize =
+    turn.kind === "surprise" ? (currentQuestion?.prize ?? 0) : turn.kind === "question" ? prizeForStop(landings) : 0;
 
   const choose = (choice: string) => {
     if (!currentQuestion || status === "right") return;
@@ -375,7 +380,7 @@ export default function App() {
     if (choice === currentQuestion.answer) {
       setStatus("right");
       if (!awardedThisTurn) {
-        const nextTotal = total + currentQuestion.prize;
+        const nextTotal = total + currentPrize;
         setTotal(nextTotal);
         setAwardedThisTurn(true);
       }
@@ -452,7 +457,7 @@ export default function App() {
           <p className="progress">{turn.kind === "surprise" ? "Surprise question" : board[turn.spaceIndex]?.name}</p>
           <p className="kicker">{turn.kind === "surprise" ? "Later jail visit" : `About ${currentQuestion.child}`}</p>
           <h1>{currentQuestion.prompt}</h1>
-          <p className="amount-banner">Worth {money(currentQuestion.prize)}</p>
+          <p className="amount-banner">Worth {money(currentPrize)}</p>
           <div className="choices">
             {currentQuestion.choices.map((choice) => {
               let extra = "";
@@ -467,7 +472,7 @@ export default function App() {
           </div>
           {status === "right" && (
             <>
-              <p className="feedback good">Yes! {money(currentQuestion.prize)} added.</p>
+              <p className="feedback good">Yes! {money(currentPrize)} added.</p>
               <button className="primary" type="button" onClick={leaveQuestion}>
                 Continue
               </button>

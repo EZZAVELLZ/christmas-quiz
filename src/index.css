@@ -599,6 +599,22 @@ p {
   background: #f4efe2;
 }
 
+.space-boat {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28%;
+  margin-bottom: 1px;
+}
+
+.space-boat svg {
+  display: block;
+  width: 22px;
+  height: 14px;
+}
+
 .space-memory {
   position: relative;
   z-index: 1;
@@ -1010,6 +1026,15 @@ p {
   .space-memory {
     width: 36%;
     height: 22%;
+  }
+
+  .space-boat {
+    height: 22%;
+  }
+
+  .space-boat svg {
+    width: 16px;
+    height: 10px;
   }
 
   .jail-bars {

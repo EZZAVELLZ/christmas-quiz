@@ -1,6 +1,7 @@
 /**
  * Edit this file to replace placeholders with real questions, answers, money, and board names.
- * Keep 12 questions. Each question prize can be a different amount.
+ * Keep 12 questions. A correct answer pays the prize for that stop, and a full
+ * playthrough finishes at £551.
  * Children are named with placeholders only: Child 1, Child 2, Child 3, and Ezra.
  */
 
@@ -31,7 +32,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: which child is called Child 1?",
     choices: ["Child 1", "Child 2", "Child 3", "Ezra"],
     answer: "Child 1",
-    prize: 8,
+    prize: 50,
   },
   {
     id: 2,
@@ -39,7 +40,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: which child is called Child 2?",
     choices: ["Ezra", "Child 2", "Child 1", "Child 3"],
     answer: "Child 2",
-    prize: 12,
+    prize: 50,
   },
   {
     id: 3,
@@ -47,7 +48,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: which child is called Child 3?",
     choices: ["Child 2", "Child 3", "Ezra", "Child 1"],
     answer: "Child 3",
-    prize: 16,
+    prize: 50,
   },
   {
     id: 4,
@@ -55,7 +56,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: which child is named Ezra?",
     choices: ["Child 1", "Child 3", "Ezra", "Child 2"],
     answer: "Ezra",
-    prize: 20,
+    prize: 50,
   },
   {
     id: 5,
@@ -63,7 +64,7 @@ export const questions: Question[] = [
     prompt: "Placeholder fact: Child 1 is one of Mum's four children. Who is Child 1?",
     choices: ["Child 3", "Child 1", "Ezra", "Child 2"],
     answer: "Child 1",
-    prize: 24,
+    prize: 50,
   },
   {
     id: 6,
@@ -71,7 +72,7 @@ export const questions: Question[] = [
     prompt: "Placeholder fact: this question is about Child 2. Which child is that?",
     choices: ["Child 2", "Child 1", "Child 3", "Ezra"],
     answer: "Child 2",
-    prize: 28,
+    prize: 50,
   },
   {
     id: 7,
@@ -79,7 +80,7 @@ export const questions: Question[] = [
     prompt: "Placeholder fact: Mum has a child called Child 3. Who is it?",
     choices: ["Ezra", "Child 1", "Child 3", "Child 2"],
     answer: "Child 3",
-    prize: 32,
+    prize: 50,
   },
   {
     id: 8,
@@ -87,7 +88,7 @@ export const questions: Question[] = [
     prompt: "Placeholder fact: one of the four children is Ezra. Which one?",
     choices: ["Child 2", "Ezra", "Child 3", "Child 1"],
     answer: "Ezra",
-    prize: 36,
+    prize: 50,
   },
   {
     id: 9,
@@ -95,7 +96,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: the child listed first in this quiz data is?",
     choices: ["Child 1", "Ezra", "Child 2", "Child 3"],
     answer: "Child 1",
-    prize: 40,
+    prize: 50,
   },
   {
     id: 10,
@@ -103,7 +104,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: the child listed second in this quiz data is?",
     choices: ["Child 3", "Child 1", "Child 2", "Ezra"],
     answer: "Child 2",
-    prize: 45,
+    prize: 50,
   },
   {
     id: 11,
@@ -111,7 +112,7 @@ export const questions: Question[] = [
     prompt: "Placeholder: the child listed third in this quiz data is?",
     choices: ["Ezra", "Child 3", "Child 2", "Child 1"],
     answer: "Child 3",
-    prize: 55,
+    prize: 50,
   },
   {
     id: 12,
@@ -119,9 +120,20 @@ export const questions: Question[] = [
     prompt: "Placeholder: the child listed fourth in this quiz data, and named in the gift, is?",
     choices: ["Child 1", "Child 2", "Child 3", "Ezra"],
     answer: "Ezra",
-    prize: 70,
+    prize: 51,
   },
 ];
+
+/** Correct answers on these question stops pay these amounts. They sum to £551. */
+export const stopPrizes = [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 51] as const;
+
+export const finaleTotal = 551;
+
+export function prizeForStop(landing: number) {
+  if (landing >= 1 && landing <= 10) return stopPrizes[landing - 1] ?? 0;
+  if (landing === 12) return stopPrizes[10] ?? 0;
+  return 0;
+}
 
 export type SpaceKind = "start" | "property" | "mystery" | "jail" | "rest" | "memory";
 
@@ -153,14 +165,14 @@ export const board: BoardSpace[] = [
   { name: "Nequay", shortName: "Nequay", kind: "property", questionId: 3, color: "#7ec8e3" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "", shortName: "", kind: "rest" },
-  { name: "", shortName: "", kind: "rest" },
+  { name: "50p stall", shortName: "50p stall", kind: "property", questionId: 5, color: "#7ec8e3" },
+  { name: "Cat Distribution Centre", shortName: "Cat Distribution Centre", kind: "property", questionId: 6, color: "#7ec8e3" },
   { name: "Tamworth", shortName: "Tamworth", kind: "property", questionId: 7, color: "#7ec8e3" },
   { name: "Jail", shortName: "Jail", kind: "jail" },
   { name: "Kingsbury girls school", shortName: "Kingsbury girls school", kind: "property", questionId: 8, color: "#c4519a" },
   { name: "Penns Lane", shortName: "Penns Lane", kind: "property", questionId: 9, color: "#c4519a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "Haven", shortName: "Haven", kind: "property", questionId: 10, color: "#c4519a" },
+  { name: "Mediterranean Cruise", shortName: "Mediterranean Cruise", kind: "property", questionId: 10, color: "#c4519a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Yenton Primary School", shortName: "Yenton Primary School", kind: "property", questionId: 11, color: "#e08a2c" },
   { name: "Albufiera", shortName: "Albufiera", kind: "property", questionId: 12, color: "#e08a2c" },
@@ -176,16 +188,16 @@ export const board: BoardSpace[] = [
   { name: "Butlins", shortName: "Butlins", kind: "property", questionId: 7, color: "#f0d24a" },
   { name: "Paget Primary School", shortName: "Paget Primary School", kind: "property", questionId: 8, color: "#f0d24a" },
   { name: "Birmingham Rockets", shortName: "Birmingham Rockets", kind: "property", questionId: 9, color: "#f0d24a" },
-  { name: "", shortName: "", kind: "rest" },
+  { name: "Alton Towers", shortName: "Alton Towers", kind: "property", questionId: 1, color: "#3f9a4a" },
   { name: "Montego Bay", shortName: "Montego Bay", kind: "property", questionId: 10, color: "#3f9a4a" },
   { name: "Four Oaks", shortName: "Four Oaks", kind: "property", questionId: 11, color: "#3f9a4a" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
   { name: "Penns Lane Primary School", shortName: "Penns Lane Primary School", kind: "property", questionId: 12, color: "#3f9a4a" },
   { name: "Memory Lane", shortName: "Memory Lane", kind: "memory" },
   { name: "Mystery Parcel", shortName: "Mystery", kind: "mystery" },
-  { name: "St Dominics", shortName: "St Dominics", kind: "property", questionId: 2, color: "#2f6fbf" },
-  { name: "", shortName: "", kind: "rest" },
-  { name: "", shortName: "", kind: "rest" },
+  { name: "Sunshine Kids Club", shortName: "Sunshine Kids Club", kind: "property", questionId: 2, color: "#2f6fbf" },
+  { name: "Scouts", shortName: "Scouts", kind: "property", questionId: 4, color: "#2f6fbf" },
+  { name: "Warwick Castle", shortName: "Warwick Castle", kind: "property", questionId: 3, color: "#2f6fbf" },
 ];
 
 export const jailIndex = board.findIndex((space) => space.kind === "jail");
@@ -197,30 +209,34 @@ export const memoryStops = [
     image: "",
     place: "City Hospital",
     date: "17/08/1997",
+    prize: 0,
   },
   {
     index: 15,
     image: "",
     place: "Good Hope Hospital",
     date: "28/04/1999",
+    prize: 0,
   },
   {
     index: 25,
     image: "",
     place: "Good Hope Hospital",
     date: "10/12/2004",
+    prize: 0,
   },
   {
     index: 35,
     image: "",
     place: "Good Hope Hospital",
     date: "07/03/2013",
+    prize: 0,
   },
 ] as const;
 
 /** Leave a photo empty to show the placeholder. To use a real photo later, put the file in public/ and set that slot to the filename. */
 export const disneylandParis = {
-  prize: 25,
+  prize: 50,
   photos: ["", "", ""] as const,
 };
 
@@ -230,7 +246,7 @@ export const surpriseQuestion: Question = {
   prompt: "Placeholder surprise: which child is named Ezra?",
   choices: ["Child 1", "Child 2", "Child 3", "Ezra"],
   answer: "Ezra",
-  prize: 15,
+  prize: 0,
 };
 
 export function memoryStopAt(index: number) {
