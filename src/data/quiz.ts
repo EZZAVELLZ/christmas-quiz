@@ -7,7 +7,7 @@
 export const currency = "£";
 
 export const gift = {
-  title: "Christmas Board",
+  title: "MOM-OPOLY",
   forWhom: "Mum",
   fromWhom: "Ezra",
   children: ["Child 1", "Child 2", "Child 3", "Ezra"] as const,

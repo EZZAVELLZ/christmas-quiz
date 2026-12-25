@@ -7,11 +7,17 @@ type BoardProps = {
   statusNote?: string;
 };
 
-function cellPlacement(index: number): { gridColumn: number; gridRow: number } {
-  if (index <= 5) return { gridColumn: 6 - index, gridRow: 6 };
-  if (index <= 10) return { gridColumn: 1, gridRow: 11 - index };
-  if (index <= 15) return { gridColumn: index - 9, gridRow: 1 };
-  return { gridColumn: 6, gridRow: index - 14 };
+type Side = "corner" | "left" | "top" | "right" | "bottom";
+
+function cellPlacement(index: number): { gridColumn: number; gridRow: number; side: Side } {
+  if (index === 0) return { gridColumn: 1, gridRow: 6, side: "corner" };
+  if (index < 5) return { gridColumn: 1, gridRow: 6 - index, side: "left" };
+  if (index === 5) return { gridColumn: 1, gridRow: 1, side: "corner" };
+  if (index < 10) return { gridColumn: index - 4, gridRow: 1, side: "top" };
+  if (index === 10) return { gridColumn: 6, gridRow: 1, side: "corner" };
+  if (index < 15) return { gridColumn: 6, gridRow: index - 9, side: "right" };
+  if (index === 15) return { gridColumn: 6, gridRow: 6, side: "corner" };
+  return { gridColumn: 21 - index, gridRow: 6, side: "bottom" };
 }
 
 function Die({ value, rolling }: { value: number; rolling: boolean }) {
@@ -38,20 +44,23 @@ export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
 
   return (
     <div className="board-wrap">
-      <div className="board" role="img" aria-label={`Christmas board. Mum is on ${here?.name ?? "the board"}.`}>
+      <div className="board" role="img" aria-label={`MOM-OPOLY board. Mum is on ${here?.name ?? "the board"}.`}>
         {board.map((space, index) => {
+          const place = cellPlacement(index);
           const prize =
             space.kind === "property" && space.questionId ? money(questionById(space.questionId).prize) : null;
           return (
             <div
               key={`${space.name}-${index}`}
-              className={`space kind-${space.kind}${index === position ? " current" : ""}`}
+              className={`space side-${place.side} kind-${space.kind}${index === position ? " current" : ""}`}
               style={{
-                ...cellPlacement(index),
+                gridColumn: place.gridColumn,
+                gridRow: place.gridRow,
                 ["--space-color" as string]: space.color ?? "transparent",
               }}
             >
-              <span className="space-bar" />
+              {space.kind === "property" && <span className="space-bar" />}
+              {space.kind === "start" && <span className="start-arrow" aria-hidden="true" />}
               <span className="space-name">{space.shortName}</span>
               {prize && <span className="space-prize">{prize}</span>}
               {space.kind === "mystery" && <span className="space-prize">?</span>}
@@ -65,7 +74,7 @@ export function Board({ position, lastRoll, rolling, statusNote }: BoardProps) {
         })}
         <div className="board-center">
           <p className="center-kicker">Christmas Board</p>
-          <h2>Mum's festive Monopoly</h2>
+          <h2>MOM-OPOLY</h2>
           <div className="dice-row" aria-live="polite">
             <Die value={lastRoll ?? 1} rolling={rolling} />
           </div>
